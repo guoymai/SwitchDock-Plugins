@@ -1,0 +1,20 @@
+{
+  "id": "switchdock-plugin-loomy",
+  "name": "Loomy 账号切换",
+  "description": "保存与切换 Loomy 桌面客户端的登录态（~/.loomy），查询当前账号的模型额度（积分：永久积分 + 每日赠送积分及重置时间），并支持每日积分签到（需要时可在切换坞内弹出安全验证）。",
+  "version": "0.5.3",
+  "protocol": 1,
+  "providers": [
+    {
+      "id": "loomy",
+      "label": "Loomy",
+      "order": 20,
+      "default_enabled": true
+    }
+  ],
+  "entry": {
+    "wasm32-unknown-unknown": "loomy.wasm"
+  },
+  "icons": "icons",
+  "license": "MIT"
+}

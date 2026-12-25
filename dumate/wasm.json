@@ -1,0 +1,23 @@
+{
+  "abi": 1,
+  "fs": {
+    "roots": [
+      "~/Library/Application Support/qianfan-desktop-app"
+    ]
+  },
+  "apps": {
+    "control": [
+      "com.baidu.qianfan.desktop"
+    ]
+  },
+  "clock": true,
+  "sqlite": true,
+  "sqlite_write": true,
+  "net": {
+    "hosts": [
+      "console.bce.baidu.com",
+      "www.dumate.cn",
+      "dumate.baidu.com"
+    ]
+  }
+}

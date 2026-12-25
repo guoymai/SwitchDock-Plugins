@@ -1,0 +1,21 @@
+{
+  "abi": 1,
+  "fs": {
+    "roots": [
+      "~/.workbuddy-ai"
+    ]
+  },
+  "apps": {
+    "control": [
+      "com.workbuddy.workbuddy-ai"
+    ]
+  },
+  "sqlite": true,
+  "net": {
+    "hosts": [
+      "www.workbuddy.ai"
+    ]
+  },
+  "clock": true,
+  "sqlite_write": true
+}

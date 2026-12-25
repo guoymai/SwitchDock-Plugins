@@ -1,0 +1,28 @@
+{
+  "abi": 1,
+  "fs": {
+    "roots": [
+      "~/.loomy/Partitions/loomy-auth",
+      "~/.loomy/Local Storage/leveldb",
+      "~/Library/Application Support/SwitchDock/tmp"
+    ]
+  },
+  "apps": {
+    "control": [
+      "com.loomy.desktop"
+    ]
+  },
+  "clock": true,
+  "sqlite": true,
+  "keychain": {
+    "services": [
+      "Loomy Safe Storage"
+    ]
+  },
+  "net": {
+    "hosts": [
+      "loomy.xunfei.cn"
+    ]
+  },
+  "sqlite_write": true
+}

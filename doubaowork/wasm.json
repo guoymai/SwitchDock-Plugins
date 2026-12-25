@@ -1,0 +1,28 @@
+{
+  "abi": 1,
+  "fs": {
+    "roots": [
+      "~/Library/Application Support/Doubao"
+    ]
+  },
+  "apps": {
+    "control": [
+      "com.bot.pc.doubao"
+    ]
+  },
+  "clock": true,
+  "process": true,
+  "sqlite": true,
+  "sqlite_write": true,
+  "keychain": {
+    "services": [
+      "Doubao Browser Safe Storage",
+      "Doubao MAS Browser Safe Storage"
+    ]
+  },
+  "net": {
+    "hosts": [
+      "www.doubao.com"
+    ]
+  }
+}

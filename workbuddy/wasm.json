@@ -1,0 +1,22 @@
+{
+  "abi": 1,
+  "fs": {
+    "roots": [
+      "~/.workbuddy"
+    ]
+  },
+  "apps": {
+    "control": [
+      "com.tencent.workbuddy.mac"
+    ]
+  },
+  "sqlite": true,
+  "net": {
+    "hosts": [
+      "www.workbuddy.cn",
+      "www.codebuddy.cn"
+    ]
+  },
+  "clock": true,
+  "sqlite_write": true
+}

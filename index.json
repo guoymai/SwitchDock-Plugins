@@ -1,0 +1,234 @@
+{
+  "schema": 1,
+  "name": "SwitchDock Plugins",
+  "generatedAt": "2026-12-25T19:38:01Z",
+  "plugins": [
+    {
+      "id": "switchdock-plugin-workbuddy",
+      "name": "WorkBuddy 账号切换",
+      "version": "0.6.1",
+      "description": "保存与切换 WorkBuddy 桌面客户端的本机登录态（~/.workbuddy/auth），查询账号的模型额度（积分）余额与过期明细；每日积分签到会先查今日签到状态、已签到的账号自动跳过，领取结果不确定时按积分到账情况核对；导入自 Agent2API 的账号在登录令牌临期或失效时自动用 refreshToken 续期，重新捕获同账号时保留导入令牌与网页会话等查额度凭据。支持勾选多个会话迁移，并支持会话共享（所有已保存账号共享本机会话与项目）。新增「添加账号」：支持 WorkBuddy 官方网页登录（自动轮询完成）和导入登录态 JSON；「捕获当前账号」移到更多菜单。",
+      "protocol": 1,
+      "license": "MIT",
+      "folder": "workbuddy",
+      "providers": [
+        {
+          "id": "workbuddy",
+          "label": "WorkBuddy",
+          "order": 10,
+          "default_enabled": true
+        }
+      ],
+      "zip": "workbuddy/dist/switchdock-plugin-workbuddy-0.6.1.zip",
+      "sha256": "865371a4032351dc81e0cabd0671989af495fa16af6b098e79387757462fe677",
+      "size": 208684,
+      "permissions": {
+        "fsRoots": [
+          "~/.workbuddy"
+        ],
+        "appControl": [
+          "com.tencent.workbuddy.mac"
+        ],
+        "hosts": [
+          "www.workbuddy.cn",
+          "www.codebuddy.cn"
+        ],
+        "sqlite": true,
+        "sqliteWrite": true,
+        "keychain": [],
+        "clock": true,
+        "process": false
+      }
+    },
+    {
+      "id": "switchdock-plugin-workbuddy-intl",
+      "name": "WorkBuddy 国际版账号切换",
+      "version": "0.5.1",
+      "description": "保存与切换 WorkBuddy AI（国际版）桌面客户端的本机登录态（~/.workbuddy-ai/auth/workbuddy-desktop-ai.info），查询国际版模型积分额度与过期明细；支持把本机会话与项目迁移到同客户端的另一个账号；支持导入 Agent2API 导出的 workbuddy-intl 账号 JSON，并在令牌临期或失效时自动用 refreshToken 续期。（捕获当前账号时会保留同账号已有的导入令牌 / 网页会话，切换后额度不再丢失）；支持勾选多个会话迁移，并支持会话共享（所有已保存账号共享本机会话与项目）；支持每日签到（先查官方活跃状态，今日已签到自动跳过，领取后自动核对；导入账号令牌临期自动续期）。新增「添加账号」：支持 WorkBuddy 国际站官方网页登录（自动轮询完成）和导入登录态 JSON；「捕获当前账号」移到更多菜单。",
+      "protocol": 1,
+      "license": "MIT",
+      "folder": "workbuddy-intl",
+      "providers": [
+        {
+          "id": "workbuddy-intl",
+          "label": "WorkBuddy 国际版",
+          "order": 11,
+          "default_enabled": true
+        }
+      ],
+      "zip": "workbuddy-intl/dist/switchdock-plugin-workbuddy-intl-0.5.1.zip",
+      "sha256": "5ccd3786132bb6dfdad76ddbe1b41a91e20750688c0b9e5cc64354d3a8df57b3",
+      "size": 311092,
+      "permissions": {
+        "fsRoots": [
+          "~/.workbuddy-ai"
+        ],
+        "appControl": [
+          "com.workbuddy.workbuddy-ai"
+        ],
+        "hosts": [
+          "www.workbuddy.ai"
+        ],
+        "sqlite": true,
+        "sqliteWrite": true,
+        "keychain": [],
+        "clock": true,
+        "process": false
+      }
+    },
+    {
+      "id": "switchdock-plugin-loomy",
+      "name": "Loomy 账号切换",
+      "version": "0.5.3",
+      "description": "保存与切换 Loomy 桌面客户端的登录态（~/.loomy），查询当前账号的模型额度（积分：永久积分 + 每日赠送积分及重置时间），并支持每日积分签到（需要时可在切换坞内弹出安全验证）。",
+      "protocol": 1,
+      "license": "MIT",
+      "folder": "loomy",
+      "providers": [
+        {
+          "id": "loomy",
+          "label": "Loomy",
+          "order": 20,
+          "default_enabled": true
+        }
+      ],
+      "zip": "loomy/dist/switchdock-plugin-loomy-0.5.3.zip",
+      "sha256": "526e849b6131f7dd62badd55dbb7c8e5b89d0807527763a62dda8667230b53cc",
+      "size": 173444,
+      "permissions": {
+        "fsRoots": [
+          "~/.loomy/Partitions/loomy-auth",
+          "~/.loomy/Local Storage/leveldb",
+          "~/Library/Application Support/SwitchDock/tmp"
+        ],
+        "appControl": [
+          "com.loomy.desktop"
+        ],
+        "hosts": [
+          "loomy.xunfei.cn"
+        ],
+        "sqlite": true,
+        "sqliteWrite": true,
+        "keychain": [
+          "Loomy Safe Storage"
+        ],
+        "clock": true,
+        "process": false
+      }
+    },
+    {
+      "id": "switchdock-plugin-raccoon",
+      "name": "小浣熊账号切换",
+      "version": "0.2.2",
+      "description": "保存与切换商汤小浣熊（办公小浣熊 / Raccoon）桌面客户端的本机登录态，查询当前账号的积分额度，支持添加账号（官方网页登录、导入登录态 JSON、导入本机登录态）、导入 Agent2API 导出的 raccoon 账号 JSON，并检测每日积分领取状态。",
+      "protocol": 1,
+      "license": "MIT",
+      "folder": "raccoon",
+      "providers": [
+        {
+          "id": "raccoon",
+          "label": "小浣熊",
+          "order": 25,
+          "default_enabled": true
+        }
+      ],
+      "zip": "raccoon/dist/switchdock-plugin-raccoon-0.2.2.zip",
+      "sha256": "1dba28361349b018cd813c5697bbe82eeddb568582217ef40afd0fd2b1218442",
+      "size": 180919,
+      "permissions": {
+        "fsRoots": [
+          "~/Library/Application Support/office-raccoon",
+          "~/.box-agent"
+        ],
+        "appControl": [
+          "com.sensetime.desktop.raccoon"
+        ],
+        "hosts": [
+          "xiaohuanxiong.com"
+        ],
+        "sqlite": false,
+        "sqliteWrite": false,
+        "keychain": [],
+        "clock": true,
+        "process": false
+      }
+    },
+    {
+      "id": "switchdock-plugin-dumate",
+      "name": "DuMate 账号切换",
+      "version": "0.2.1",
+      "description": "保存与切换 DuMate（百度搭子）桌面客户端的本机登录态（auth.json + Chromium Cookies），并查询当前账号的搭子积分额度；支持导入 Agent2API 导出的 duMate 账号 JSON；支持每日签到（先查官方登录积分状态，今日已发放自动跳过，签到后回查确认）。",
+      "protocol": 1,
+      "license": "MIT",
+      "folder": "dumate",
+      "providers": [
+        {
+          "id": "dumate",
+          "label": "DuMate",
+          "order": 30,
+          "default_enabled": true
+        }
+      ],
+      "zip": "dumate/dist/switchdock-plugin-dumate-0.2.1.zip",
+      "sha256": "e32429223a88f6076140a70a7e03ceb4032ebd93366ead3816352e18209e7933",
+      "size": 220638,
+      "permissions": {
+        "fsRoots": [
+          "~/Library/Application Support/qianfan-desktop-app"
+        ],
+        "appControl": [
+          "com.baidu.qianfan.desktop"
+        ],
+        "hosts": [
+          "console.bce.baidu.com",
+          "www.dumate.cn",
+          "dumate.baidu.com"
+        ],
+        "sqlite": true,
+        "sqliteWrite": true,
+        "keychain": [],
+        "clock": true,
+        "process": false
+      }
+    },
+    {
+      "id": "switchdock-plugin-doubaowork",
+      "name": "豆包工作账号切换",
+      "version": "0.1.0",
+      "description": "保存与切换豆包工作（Doubao）桌面客户端的本机登录态（Chromium Cookies + Local Storage），捕获时只读不退出客户端；从豆包工作内部发起切换时会拒绝退出以避免中断当前会话。支持导入 Agent2API 导出的 doubaowork 账号 JSON。",
+      "protocol": 1,
+      "license": "MIT",
+      "folder": "doubaowork",
+      "providers": [
+        {
+          "id": "doubaowork",
+          "label": "豆包工作",
+          "order": 40,
+          "default_enabled": true
+        }
+      ],
+      "zip": "doubaowork/dist/switchdock-plugin-doubaowork-0.1.0.zip",
+      "sha256": "e91938b35382aa5d5fd7daeb82b3957f84e3e0d2441f94ada7e746f1ff426664",
+      "size": 311431,
+      "permissions": {
+        "fsRoots": [
+          "~/Library/Application Support/Doubao"
+        ],
+        "appControl": [
+          "com.bot.pc.doubao"
+        ],
+        "hosts": [
+          "www.doubao.com"
+        ],
+        "sqlite": true,
+        "sqliteWrite": true,
+        "keychain": [
+          "Doubao Browser Safe Storage",
+          "Doubao MAS Browser Safe Storage"
+        ],
+        "clock": true,
+        "process": true
+      }
+    }
+  ]
+}

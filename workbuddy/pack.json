@@ -1,0 +1,20 @@
+{
+  "id": "switchdock-plugin-workbuddy",
+  "name": "WorkBuddy 账号切换",
+  "description": "保存与切换 WorkBuddy 桌面客户端的本机登录态（~/.workbuddy/auth），查询账号的模型额度（积分）余额与过期明细；每日积分签到会先查今日签到状态、已签到的账号自动跳过，领取结果不确定时按积分到账情况核对；导入自 Agent2API 的账号在登录令牌临期或失效时自动用 refreshToken 续期，重新捕获同账号时保留导入令牌与网页会话等查额度凭据。支持勾选多个会话迁移，并支持会话共享（所有已保存账号共享本机会话与项目）。新增「添加账号」：支持 WorkBuddy 官方网页登录（自动轮询完成）和导入登录态 JSON；「捕获当前账号」移到更多菜单。",
+  "version": "0.6.1",
+  "protocol": 1,
+  "providers": [
+    {
+      "id": "workbuddy",
+      "label": "WorkBuddy",
+      "order": 10,
+      "default_enabled": true
+    }
+  ],
+  "entry": {
+    "wasm32-unknown-unknown": "workbuddy.wasm"
+  },
+  "icons": "icons",
+  "license": "MIT"
+}

@@ -1,0 +1,12 @@
+[package]
+name = "switchdock-plugin-raccoon"
+version = "0.2.2"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+switchdock-plugin-sdk = { path = "../sdk" }
+serde_json = "1"
+base64 = "0.22"

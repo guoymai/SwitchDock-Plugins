@@ -1,0 +1,20 @@
+{
+  "abi": 1,
+  "fs": {
+    "roots": [
+      "~/Library/Application Support/office-raccoon",
+      "~/.box-agent"
+    ]
+  },
+  "apps": {
+    "control": [
+      "com.sensetime.desktop.raccoon"
+    ]
+  },
+  "clock": true,
+  "net": {
+    "hosts": [
+      "xiaohuanxiong.com"
+    ]
+  }
+}

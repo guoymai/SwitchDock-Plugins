@@ -1,0 +1,13 @@
+[package]
+name = "switchdock-plugin-workbuddy"
+version = "0.6.1"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+switchdock-plugin-sdk = { path = "../sdk" }
+serde_json = "1"
+base64 = "0.22"
+workbuddy_sessions = { package = "switchdock-workbuddy-sessions", path = "../shared/workbuddy-sessions" }

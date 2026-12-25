@@ -1,0 +1,20 @@
+{
+  "id": "switchdock-plugin-raccoon",
+  "name": "小浣熊账号切换",
+  "description": "保存与切换商汤小浣熊（办公小浣熊 / Raccoon）桌面客户端的本机登录态，查询当前账号的积分额度，支持添加账号（官方网页登录、导入登录态 JSON、导入本机登录态）、导入 Agent2API 导出的 raccoon 账号 JSON，并检测每日积分领取状态。",
+  "version": "0.2.2",
+  "protocol": 1,
+  "providers": [
+    {
+      "id": "raccoon",
+      "label": "小浣熊",
+      "order": 25,
+      "default_enabled": true
+    }
+  ],
+  "entry": {
+    "wasm32-unknown-unknown": "raccoon.wasm"
+  },
+  "icons": "icons",
+  "license": "MIT"
+}
