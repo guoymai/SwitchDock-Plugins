@@ -97,9 +97,12 @@ python3 scripts/build.py --check          # 只校验清单（pack.json / wasm.j
 
 ## 基座如何消费本仓库
 
-基座（SwitchDock 1.1+）在「插件管理」里新增了「插件仓库」区块：
+基座（SwitchDock 1.1+）在「插件管理」里新增了「插件仓库」区块（1.2+ 起同时支持 GitHub 仓库）：
 
-1. **扫描 / 自动发现**：仓库路径按 `环境变量 SWITCHDOCK_PLUGIN_REPO` → 手动选择并保存的路径 → 基座仓库同级目录 `SwitchDock-Plugins` → `~/SwitchDock-Plugins` → `~/Documents/SwitchDock-Plugins` 的顺序探测；也可以在插件管理里点「选择仓库…」手动指定（持久化到 UserDefaults）。
+- **本机目录**：直接读取 `<仓库>/index.json` 与 `dist/*.zip`。
+- **GitHub 仓库**：在「GitHub 地址…」填 `https://github.com/guoymai/SwitchDock-Plugins`（也可以用 `owner/repo`、`git@github.com:owner/repo.git`、`owner/repo@branch`）；基座通过 GitHub Contents API 读取 `index.json` 和 zip，私有仓库使用本机 `gh auth token`（`gh auth login` 的登录态）或 `GITHUB_TOKEN` / `GH_TOKEN` 环境变量。**因此本仓库的 `index.json` 与各 `<folder>/dist/*.zip` 要随代码一起提交**（`dist/*.zip` 已在版本库中，`target/`、`build/` 忽略）。
+
+1. **扫描 / 自动发现**：仓库位置按 手动填写并保存的位置（本地目录或 GitHub 地址） → 环境变量 `SWITCHDOCK_PLUGIN_REPO` → 基座仓库同级目录 `SwitchDock-Plugins` → `~/SwitchDock-Plugins` → `~/Documents/SwitchDock-Plugins` 的顺序探测；也可以在插件管理里点「选择目录…」或「GitHub 地址…」手动指定（持久化到 UserDefaults）。
 2. **自动安装**：启动时和手动选择仓库后，基座会扫描仓库并自动安装本机还没有的插件（不动已装插件）。
 3. **检测更新**：插件管理里点「检测更新」（或菜单 ⌘⇧U「检测插件更新…」）重新读取 `index.json`，逐项对比本机已装版本：`未安装` / `已是最新` / `可更新 v旧 → v新` / `本机版本更新` / `不兼容`；有可更新时侧边栏「插件管理」显示「N 可更新」。
 4. **升级**：单个插件点「更新」，或点「全部更新 (N)」批量升级；升级会校验 SHA-256、复用通用 zip 导入流程（解压 → 宿主 `describe` → 校验 id → 替换安装目录 → 重新加载插件），**账号快照和启用 / 停用状态保持不变**，不会降级本地更新的版本。
