@@ -1,5 +1,4 @@
 .DS_Store
-# 构建产物（scripts/build.py 生成）
+# 构建中间产物（scripts/build.py 生成）
 target/
 build/
-*/dist/
