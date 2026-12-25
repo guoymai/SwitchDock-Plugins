@@ -1,0 +1,20 @@
+{
+  "id": "switchdock-plugin-opencode",
+  "name": "OpenCode 账号切换",
+  "description": "保存与切换 OpenCode 命令行工具的本机登录凭据（V1 auth.json 与 V2 SQLite 凭据表、控制台账号），支持导入本机登录态、粘贴 auth.json 或切换坞快照 JSON 添加账号。",
+  "version": "0.1.0",
+  "protocol": 1,
+  "providers": [
+    {
+      "id": "opencode",
+      "label": "OpenCode",
+      "order": 35,
+      "default_enabled": true
+    }
+  ],
+  "entry": {
+    "wasm32-unknown-unknown": "opencode.wasm"
+  },
+  "icons": "icons",
+  "license": "MIT"
+}

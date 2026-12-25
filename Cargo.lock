@@ -278,6 +278,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "switchdock-plugin-opencode"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "serde_json",
+ "sha2",
+ "switchdock-plugin-sdk",
+]
+
+[[package]]
 name = "switchdock-plugin-raccoon"
 version = "0.2.2"
 dependencies = [

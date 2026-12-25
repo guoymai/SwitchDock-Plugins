@@ -1,0 +1,12 @@
+{
+  "abi": 1,
+  "fs": {
+    "roots": [
+      "~/.local/share/opencode",
+      "~/.opencode"
+    ]
+  },
+  "sqlite": true,
+  "sqlite_write": true,
+  "clock": true
+}

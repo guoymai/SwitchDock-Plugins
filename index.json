@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "SwitchDock Plugins",
-  "generatedAt": "2026-12-25T19:38:01Z",
+  "generatedAt": "2026-12-25T23:41:20Z",
   "plugins": [
     {
       "id": "switchdock-plugin-workbuddy",
@@ -20,7 +20,7 @@
         }
       ],
       "zip": "workbuddy/dist/switchdock-plugin-workbuddy-0.6.1.zip",
-      "sha256": "865371a4032351dc81e0cabd0671989af495fa16af6b098e79387757462fe677",
+      "sha256": "c2fd7d79c7e5189115f2ca39fc592727ff778c4babd118ab6a10e536db929156",
       "size": 208684,
       "permissions": {
         "fsRoots": [
@@ -57,7 +57,7 @@
         }
       ],
       "zip": "workbuddy-intl/dist/switchdock-plugin-workbuddy-intl-0.5.1.zip",
-      "sha256": "5ccd3786132bb6dfdad76ddbe1b41a91e20750688c0b9e5cc64354d3a8df57b3",
+      "sha256": "a46429132410794cbf6c42edf9ff5c46f692a3ac188878e652862442a3f43fef",
       "size": 311092,
       "permissions": {
         "fsRoots": [
@@ -93,7 +93,7 @@
         }
       ],
       "zip": "loomy/dist/switchdock-plugin-loomy-0.5.3.zip",
-      "sha256": "526e849b6131f7dd62badd55dbb7c8e5b89d0807527763a62dda8667230b53cc",
+      "sha256": "c363628b4c864bb0afe04b54b49c9954c33cbcdc6dd7bf5edd9000dca8d8ff87",
       "size": 173444,
       "permissions": {
         "fsRoots": [
@@ -133,7 +133,7 @@
         }
       ],
       "zip": "raccoon/dist/switchdock-plugin-raccoon-0.2.2.zip",
-      "sha256": "1dba28361349b018cd813c5697bbe82eeddb568582217ef40afd0fd2b1218442",
+      "sha256": "e86133024b6b595d62c94229e92363cae0b22f80a4257e3451021b3d361e7899",
       "size": 180919,
       "permissions": {
         "fsRoots": [
@@ -170,7 +170,7 @@
         }
       ],
       "zip": "dumate/dist/switchdock-plugin-dumate-0.2.1.zip",
-      "sha256": "e32429223a88f6076140a70a7e03ceb4032ebd93366ead3816352e18209e7933",
+      "sha256": "e4ff33a6a965157f1624216a280508e94ad0a899ddde8c7cf84c6db8ff293192",
       "size": 220638,
       "permissions": {
         "fsRoots": [
@@ -184,6 +184,39 @@
           "www.dumate.cn",
           "dumate.baidu.com"
         ],
+        "sqlite": true,
+        "sqliteWrite": true,
+        "keychain": [],
+        "clock": true,
+        "process": false
+      }
+    },
+    {
+      "id": "switchdock-plugin-opencode",
+      "name": "OpenCode 账号切换",
+      "version": "0.1.0",
+      "description": "保存与切换 OpenCode 命令行工具的本机登录凭据（V1 auth.json 与 V2 SQLite 凭据表、控制台账号），支持导入本机登录态、粘贴 auth.json 或切换坞快照 JSON 添加账号。",
+      "protocol": 1,
+      "license": "MIT",
+      "folder": "opencode",
+      "providers": [
+        {
+          "id": "opencode",
+          "label": "OpenCode",
+          "order": 35,
+          "default_enabled": true
+        }
+      ],
+      "zip": "opencode/dist/switchdock-plugin-opencode-0.1.0.zip",
+      "sha256": "46b0aff457d34453c1a1c842d65f6301a7e7a694d0791e652269b789c7a329eb",
+      "size": 77278,
+      "permissions": {
+        "fsRoots": [
+          "~/.local/share/opencode",
+          "~/.opencode"
+        ],
+        "appControl": [],
+        "hosts": [],
         "sqlite": true,
         "sqliteWrite": true,
         "keychain": [],
@@ -208,7 +241,7 @@
         }
       ],
       "zip": "doubaowork/dist/switchdock-plugin-doubaowork-0.1.0.zip",
-      "sha256": "e91938b35382aa5d5fd7daeb82b3957f84e3e0d2441f94ada7e746f1ff426664",
+      "sha256": "bef104c23f699991aaaf8158a0a89ecce950f4810b3321c9c18f38d7f1446a56",
       "size": 311431,
       "permissions": {
         "fsRoots": [

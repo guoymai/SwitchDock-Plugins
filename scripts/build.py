@@ -42,6 +42,7 @@ PROVIDERS = {
     "dumate": {"crate": "switchdock-plugin-dumate", "wasm": "dumate.wasm"},
     "doubaowork": {"crate": "switchdock-plugin-doubaowork", "wasm": "doubaowork.wasm"},
     "raccoon": {"crate": "switchdock-plugin-raccoon", "wasm": "raccoon.wasm"},
+    "opencode": {"crate": "switchdock-plugin-opencode", "wasm": "opencode.wasm"},
 }
 
 
