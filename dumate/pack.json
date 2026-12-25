@@ -1,8 +1,8 @@
 {
   "id": "switchdock-plugin-dumate",
   "name": "DuMate 账号切换",
-  "description": "保存与切换 DuMate（百度搭子）桌面客户端的本机登录态（auth.json + Chromium Cookies），并查询当前账号的搭子积分额度；支持导入 Agent2API 导出的 duMate 账号 JSON；支持每日签到（先查官方登录积分状态，今日已发放自动跳过，签到后回查确认）。",
-  "version": "0.2.1",
+  "description": "保存与切换 DuMate（百度搭子）桌面客户端的本机登录态（auth.json + Chromium Cookies），并查询当前账号的搭子积分额度；支持添加账号（内嵌官方网页登录、粘贴 Cookie / Agent2API 导出的账号 JSON、导入本机登录态）；支持每日签到（先查官方登录积分状态，今日已发放自动跳过，签到后回查确认）。",
+  "version": "0.3.0",
   "protocol": 1,
   "providers": [
     {

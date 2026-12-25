@@ -30,6 +30,7 @@ use sha2::{Digest, Sha256};
 use switchdock_plugin_sdk as sdk;
 
 mod checkin;
+mod login;
 mod models;
 mod quota;
 
@@ -59,8 +60,8 @@ fn meta() -> Value {
         "label": "DuMate",
         "order": 30,
         "client": { "bundleId": BUNDLE, "appName": "DuMate" },
-        "capabilities": { "capture": true, "apply": true, "relaunch": true, "quota": true, "checkin": true, "models": true, "imports": [IMPORT_FORMAT] },
-        "hint": "在 DuMate 里登录要保存的账号，回到这里点「捕获当前账号」；切换时会自动退出并重新启动 DuMate。也支持导入 Agent2API 导出的 duMate 账号 JSON；每日签到会先查官方状态，已签到会自动跳过。",
+        "capabilities": { "capture": true, "apply": true, "relaunch": true, "login": true, "quota": true, "checkin": true, "models": true, "imports": [IMPORT_FORMAT, "dumate-cookie"] },
+        "hint": "点「添加账号」可网页登录（内嵌百度官方登录窗口）、粘贴 Cookie / 登录态 JSON 或导入本机登录态；切换时会自动退出并重新启动 DuMate。每日签到会先查官方状态，已签到会自动跳过。",
         "storage": [AUTH_FILE, KEY_FILE, COOKIES_DB, SNAPSHOT_FILE]
     })
 }
@@ -1258,11 +1259,31 @@ fn lookup_export_origin(raw: &Value, secret: Option<&Value>, rows: &[Value]) -> 
     infer_origin(rows).to_string()
 }
 
-/// `account.import`：把 Agent2API 导出的 duMate 账号 JSON 转成 SwitchDock 快照（虚拟文件）。
-/// 支持 `pluginSecret.cookies`（行数组）、`pluginSecret.cookie`（Cookie 头）、
-/// 顶层 `cookies` / `cookie`，以及把整个 Cookie 数组当作账号对象传入。
+/// `account.import`：把 Agent2API 导出的 duMate 账号 JSON、Cookie 头文本或 Cookie JSON
+/// 转成 SwitchDock 快照（虚拟文件）。支持 `pluginSecret.cookies`（行数组）、
+/// `pluginSecret.cookie`（Cookie 头）、顶层 `cookies` / `cookie`，以及基座对非 JSON 文本
+/// 包装的 `rawText`。
 fn account_import(params: &Value) -> Result<Value> {
-    let raw = &params["account"];
+    let input = &params["account"];
+    let was_raw_text = input.is_string()
+        || input.get("rawText").is_some()
+        || (input.get("text").is_some() && input.get("cookie").is_none());
+    let wrapped;
+    let raw: &Value = if was_raw_text {
+        let text = input
+            .as_str()
+            .or_else(|| input["rawText"].as_str())
+            .or_else(|| input["text"].as_str())
+            .unwrap_or("")
+            .trim();
+        if text.is_empty() {
+            return Err(Error::coded("粘贴的 Cookie 内容为空", "dumate_import_invalid"));
+        }
+        wrapped = json!({ "cookie": text });
+        &wrapped
+    } else {
+        input
+    };
     if !raw.is_object() {
         return Err(Error::coded("账号数据不是有效的 JSON 对象", "dumate_import_invalid"));
     }
@@ -1296,11 +1317,11 @@ fn account_import(params: &Value) -> Result<Value> {
     }
     if rows.is_empty() {
         return Err(Error::coded(
-            "导出数据里没有可用的 DuMate 登录 Cookie",
+            "数据里没有可用的 DuMate 登录 Cookie",
             "dumate_import_invalid",
         )
         .with_hint(
-            "请确认这是 Agent2API 导出的 duMate 账号 JSON，并包含完整的 Cookie 字段。",
+            "请粘贴 DuMate 的完整 Cookie（如 BDUSS=…; STOKEN=…），或 Agent2API 导出的 duMate 账号 JSON。",
             None,
         ));
     }
@@ -1309,11 +1330,11 @@ fn account_import(params: &Value) -> Result<Value> {
         Lookup::Found { identity, origin } => (identity, origin),
         Lookup::Unauthorized => {
             return Err(Error::coded(
-                "这个 DuMate 账号的登录已失效，请到 Agent2API 重新登录并导出该账号后再导入",
+                "这个 DuMate 账号的登录已失效，请重新登录后再导入",
                 "dumate_import_expired",
             )
             .with_hint(
-                "请到 Agent2API 里重新登录这个 duMate 账号并重新导出，再在切换坞里导入。",
+                "请在 DuMate 客户端或百度官方登录页重新登录该账号，再重新捕获、导出或粘贴最新 Cookie 导入。",
                 None,
             ));
         }
@@ -1325,12 +1346,21 @@ fn account_import(params: &Value) -> Result<Value> {
         }
     };
     let now = sdk::now();
-    let bytes = snapshot_bytes(&identity, &rows, &origin, "agent2api", now)?;
+    let is_agent2api = format == IMPORT_FORMAT;
+    let bytes = snapshot_bytes(
+        &identity,
+        &rows,
+        &origin,
+        if is_agent2api { "agent2api" } else { "cookie" },
+        now,
+    )?;
     let mut files = Vec::new();
     push_file(&mut files, SNAPSHOT_FILE, &bytes);
+    let suffix = if is_agent2api { " · 导入自 Agent2API 导出" } else { " · 导入自登录态" };
     let detail = format!(
-        "{} · 导入自 Agent2API 导出",
-        identity["detail"].as_str().unwrap_or("百度搭子")
+        "{}{}",
+        identity["detail"].as_str().unwrap_or("百度搭子"),
+        suffix
     );
     Ok(json!({
         "account": {
@@ -1352,6 +1382,10 @@ fn handle(method: &str, params: Value) -> Result<Value> {
         "provider.capture" => capture(),
         "provider.validate" => validate(&params["snapshot"]),
         "provider.apply" => apply(&params),
+        "login.methods" => Ok(login::methods()),
+        "login.start" => login::start(&params),
+        "login.poll" => login::poll(&params),
+        "login.cancel" => login::cancel(&params),
         "account.import" => account_import(&params),
         "quota.query" => quota::query(&params),
         "checkin.claim" => checkin::claim(&params),

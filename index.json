@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "SwitchDock Plugins",
-  "generatedAt": "2026-12-25T23:41:20Z",
+  "generatedAt": "2026-12-25T23:50:26Z",
   "plugins": [
     {
       "id": "switchdock-plugin-workbuddy",
@@ -20,7 +20,7 @@
         }
       ],
       "zip": "workbuddy/dist/switchdock-plugin-workbuddy-0.6.1.zip",
-      "sha256": "c2fd7d79c7e5189115f2ca39fc592727ff778c4babd118ab6a10e536db929156",
+      "sha256": "8dc67c5e91e3ea46d4ba59a5b45a07bc3a84174c470654b911eb0d1921a6550a",
       "size": 208684,
       "permissions": {
         "fsRoots": [
@@ -57,7 +57,7 @@
         }
       ],
       "zip": "workbuddy-intl/dist/switchdock-plugin-workbuddy-intl-0.5.1.zip",
-      "sha256": "a46429132410794cbf6c42edf9ff5c46f692a3ac188878e652862442a3f43fef",
+      "sha256": "1933db97d18db2876000d68e5602cc4aa20ed692501cb112951a6273e7c8c572",
       "size": 311092,
       "permissions": {
         "fsRoots": [
@@ -93,7 +93,7 @@
         }
       ],
       "zip": "loomy/dist/switchdock-plugin-loomy-0.5.3.zip",
-      "sha256": "c363628b4c864bb0afe04b54b49c9954c33cbcdc6dd7bf5edd9000dca8d8ff87",
+      "sha256": "b79dee9e38d18816e0ff4f1e392ac7e31cd6a4a7d737e2247f31dc8c226ba412",
       "size": 173444,
       "permissions": {
         "fsRoots": [
@@ -133,7 +133,7 @@
         }
       ],
       "zip": "raccoon/dist/switchdock-plugin-raccoon-0.2.2.zip",
-      "sha256": "e86133024b6b595d62c94229e92363cae0b22f80a4257e3451021b3d361e7899",
+      "sha256": "48cb49a310e1e2d980dfd7d0c1d8731cc54439c54c9f18bdbb84fdfbf1bf66d1",
       "size": 180919,
       "permissions": {
         "fsRoots": [
@@ -156,8 +156,8 @@
     {
       "id": "switchdock-plugin-dumate",
       "name": "DuMate 账号切换",
-      "version": "0.2.1",
-      "description": "保存与切换 DuMate（百度搭子）桌面客户端的本机登录态（auth.json + Chromium Cookies），并查询当前账号的搭子积分额度；支持导入 Agent2API 导出的 duMate 账号 JSON；支持每日签到（先查官方登录积分状态，今日已发放自动跳过，签到后回查确认）。",
+      "version": "0.3.0",
+      "description": "保存与切换 DuMate（百度搭子）桌面客户端的本机登录态（auth.json + Chromium Cookies），并查询当前账号的搭子积分额度；支持添加账号（内嵌官方网页登录、粘贴 Cookie / Agent2API 导出的账号 JSON、导入本机登录态）；支持每日签到（先查官方登录积分状态，今日已发放自动跳过，签到后回查确认）。",
       "protocol": 1,
       "license": "MIT",
       "folder": "dumate",
@@ -169,9 +169,9 @@
           "default_enabled": true
         }
       ],
-      "zip": "dumate/dist/switchdock-plugin-dumate-0.2.1.zip",
-      "sha256": "e4ff33a6a965157f1624216a280508e94ad0a899ddde8c7cf84c6db8ff293192",
-      "size": 220638,
+      "zip": "dumate/dist/switchdock-plugin-dumate-0.3.0.zip",
+      "sha256": "9c154322bd3c7add468c4f4cb157b73ef1d55d1438f786d8dce324236ad2d74f",
+      "size": 226852,
       "permissions": {
         "fsRoots": [
           "~/Library/Application Support/qianfan-desktop-app"
@@ -208,8 +208,8 @@
         }
       ],
       "zip": "opencode/dist/switchdock-plugin-opencode-0.1.0.zip",
-      "sha256": "46b0aff457d34453c1a1c842d65f6301a7e7a694d0791e652269b789c7a329eb",
-      "size": 77278,
+      "sha256": "517951c554d1916448712bc5e5c1f9f4fe82a0f7d6d8ff002c6712af6a960d22",
+      "size": 77261,
       "permissions": {
         "fsRoots": [
           "~/.local/share/opencode",
@@ -241,7 +241,7 @@
         }
       ],
       "zip": "doubaowork/dist/switchdock-plugin-doubaowork-0.1.0.zip",
-      "sha256": "bef104c23f699991aaaf8158a0a89ecce950f4810b3321c9c18f38d7f1446a56",
+      "sha256": "80f2990394049a7bcdcc9ad0f4447985d14011ca6e607375d3220c39e8dc9337",
       "size": 311431,
       "permissions": {
         "fsRoots": [
