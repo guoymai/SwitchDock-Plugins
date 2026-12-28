@@ -4,7 +4,8 @@
     "roots": [
       "~/.loomy/Partitions/loomy-auth",
       "~/.loomy/Local Storage/leveldb",
-      "~/Library/Application Support/SwitchDock/tmp"
+      "~/Library/Application Support/SwitchDock/tmp",
+      "/tmp/loomy-package-qa-sd-*"
     ]
   },
   "apps": {

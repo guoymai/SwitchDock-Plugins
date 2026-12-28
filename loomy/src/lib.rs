@@ -17,6 +17,7 @@ use sha2::{Digest, Sha256};
 use switchdock_plugin_sdk as sdk;
 
 mod checkin;
+mod instance;
 mod quota;
 
 sdk::export_provider!(handle);
@@ -61,8 +62,8 @@ fn meta() -> Value {
         "label": "Loomy",
         "order": 20,
         "client": { "bundleId": BUNDLE, "appName": "Loomy" },
-        "capabilities": { "capture": true, "apply": true, "relaunch": true, "quota": true, "checkin": true, "imports": [IMPORT_FORMAT] },
-        "hint": "在 Loomy 里登录要保存的账号，回到这里点「捕获当前账号」；切换时会自动退出并重新启动 Loomy。也支持导入 Agent2API 导出的账号 JSON，并可查询积分额度与每日签到。",
+        "capabilities": { "capture": true, "apply": true, "relaunch": true, "quota": true, "checkin": true, "multiInstance": true, "imports": [IMPORT_FORMAT] },
+        "hint": "在 Loomy 里登录要保存的账号，回到这里点「捕获当前账号」；切换时会自动退出并重新启动 Loomy。也支持导入 Agent2API 导出的账号 JSON、查询积分额度与每日签到；点账号旁的「多开」可在独立数据目录里再起一个 Loomy 窗口。",
         "storage": [COOKIES_FILE, LEVELDB_DIRS[0], LEVELDB_DIRS[1], IMPORT_FILE]
     })
 }
@@ -175,10 +176,15 @@ const COOKIE_SELECT: &str =
 
 /// 返回当前 Loomy 的会话令牌；没有登录（没有该 Cookie）时返回 `Ok(None)`。
 fn session_token() -> Result<Option<String>> {
-    if !sdk::fs_exists(COOKIES_FILE) {
+    session_token_at(COOKIES_FILE)
+}
+
+/// 读取指定 Cookies 库（主目录或隔离多开实例目录）里的 `loomy_web_session` 令牌。
+fn session_token_at(cookies_path: &str) -> Result<Option<String>> {
+    if !sdk::fs_exists(cookies_path) {
         return Ok(None);
     }
-    let rows = sdk::sqlite_query(COOKIES_FILE, COOKIE_SELECT)?;
+    let rows = sdk::sqlite_query(cookies_path, COOKIE_SELECT)?;
     token_from_rows(&rows)
 }
 
@@ -740,6 +746,11 @@ fn import_session(files: &[Value]) -> Option<ImportedSession> {
 
 /// 把网站会话以 Chromium `v10` Cookie 的形式写进本机 Loomy 的 Cookies 库（`loomy_web_session`）。
 fn inject_session_cookie(session: &str) -> Result<()> {
+    inject_session_cookie_at(COOKIES_FILE, session)
+}
+
+/// 与 `inject_session_cookie` 相同，但写入指定的 Cookies 库（多开实例用自己的隔离目录）。
+fn inject_session_cookie_at(cookies_path: &str, session: &str) -> Result<()> {
     let password = sdk::keychain_password(KEYCHAIN_SERVICE)?;
     let blob = encrypt_cookie(COOKIE_HOST, session, &password);
     let now_ms = sdk::now();
@@ -760,9 +771,9 @@ fn inject_session_cookie(session: &str) -> Result<()> {
         expires = expires,
         hex = hex_encode(&blob),
     );
-    sdk::sqlite_exec(COOKIES_FILE, &sql)?;
+    sdk::sqlite_exec(cookies_path, &sql)?;
     // 写回后立刻回读校验：能解出同样的令牌才算注入成功。
-    match session_token() {
+    match session_token_at(cookies_path) {
         Ok(Some(token)) if token == session => Ok(()),
         Ok(_) => Err(Error::coded("写入的 Loomy 会话 Cookie 校验失败", "loomy_inject_failed")),
         Err(error) => Err(Error::coded(format!("写入的 Loomy 会话 Cookie 无法读取：{}", error.message), "loomy_inject_failed")),
@@ -958,6 +969,7 @@ fn handle(method: &str, params: Value) -> Result<Value> {
         "provider.capture" => capture(&params),
         "provider.validate" => validate(&params["snapshot"]),
         "provider.apply" => apply(&params),
+        "instance.open" => instance::open(&params),
         "account.import" => account_import(&params),
         "quota.query" => quota::query(&params),
         "checkin.claim" => checkin::claim(&params),

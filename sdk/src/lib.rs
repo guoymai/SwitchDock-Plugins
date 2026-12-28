@@ -307,7 +307,30 @@ pub fn app_launch(bundle: &str) -> Result<bool> {
 
 /// 带启动参数拉起客户端（等价于 `open -b <bundle> --args ...`）。
 pub fn app_launch_with_args(bundle: &str, args: &[String]) -> Result<bool> {
-    let v = host("app.launch", json!({ "bundleId": bundle, "args": args }))?;
+    app_launch_with_options(bundle, args, &[], false)
+}
+
+/// 带启动参数 / 环境变量 / 多开标记拉起客户端（宿主用 `open -n --env K=V -b <bundle> --args ...`）。
+/// `env` 里的环境变量会注入到新启动的客户端进程。
+pub fn app_launch_with_options(
+    bundle: &str,
+    args: &[String],
+    env: &[(String, String)],
+    new_instance: bool,
+) -> Result<bool> {
+    let env_obj: serde_json::Map<String, Value> = env
+        .iter()
+        .map(|(key, value)| (key.clone(), json!(value)))
+        .collect();
+    let v = host(
+        "app.launch",
+        json!({
+            "bundleId": bundle,
+            "args": args,
+            "env": Value::Object(env_obj),
+            "newInstance": new_instance,
+        }),
+    )?;
     Ok(v["launched"].as_bool().unwrap_or(false))
 }
 // ─────────────────────── SQLite / 钥匙串 / HTTP ───────────────────────
