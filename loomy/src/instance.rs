@@ -17,6 +17,45 @@ const INSTANCE_LEVELDB_DIRS: [&str; 2] = [
     "Partitions/loomy-auth/Local Storage/leveldb",
     "Local Storage/leveldb",
 ];
+const MAIN_DATA_DIR: &str = "~/.loomy/data";
+const MAIN_ARTIFACTS_DIR: &str = "~/.loomy/artifacts";
+
+/// 首次为某个多开账号准备目录时，从主 Loomy 的本地会话库克隆一份快照（项目、会话、消息与产物）。
+/// 已存在该多开账号自己的 `data/loomy.sqlite` 时直接保留，不覆盖它上次关闭前的内容。
+/// 文件优先用 APFS 写时复制克隆（几乎不占额外空间），失败自动退化为普通复制。
+fn seed_session_data(dir: &str) -> Result<bool> {
+    let profile_db = format!("{dir}/data/loomy.sqlite");
+    if sdk::fs_exists(&profile_db) {
+        return Ok(false);
+    }
+    let mut seeded = false;
+    let main_db = format!("{MAIN_DATA_DIR}/loomy.sqlite");
+    if sdk::fs_exists(&main_db) {
+        sdk::fs_copy(&main_db, &profile_db, true).map_err(|e| {
+            Error::coded(
+                format!("复制 Loomy 会话库快照失败：{}", e.message),
+                "instance_seed_failed",
+            )
+        })?;
+        // 主 Loomy 运行时最近的会话可能在 WAL 里；一并克隆，-shm 让 SQLite 自己重建。
+        let main_wal = format!("{main_db}-wal");
+        if sdk::fs_exists(&main_wal) {
+            let _ = sdk::fs_copy(&main_wal, &format!("{profile_db}-wal"), true);
+        }
+        seeded = true;
+    }
+    if sdk::fs_exists(MAIN_ARTIFACTS_DIR) {
+        let profile_artifacts = format!("{dir}/artifacts");
+        sdk::fs_copy(MAIN_ARTIFACTS_DIR, &profile_artifacts, true).map_err(|e| {
+            Error::coded(
+                format!("复制 Loomy 产物快照失败：{}", e.message),
+                "instance_seed_failed",
+            )
+        })?;
+        seeded = true;
+    }
+    Ok(seeded)
+}
 
 fn instance_suffix(uid: &str, name: &str) -> String {
     let seed = if !uid.trim().is_empty() {
@@ -187,6 +226,7 @@ pub fn open(params: &Value) -> Result<Value> {
         }
     }
 
+    let seeded = seed_session_data(&dir)?;
     let launched = launch_instance(&dir)?;
     if !launched {
         return Err(Error::coded("Loomy 多开窗口没有成功启动", "instance_launch_failed"));
@@ -195,6 +235,7 @@ pub fn open(params: &Value) -> Result<Value> {
         "opened": true,
         "launched": true,
         "focused": false,
+        "seeded": seeded,
         "instance": { "id": suffix, "dir": dir },
         "appliedAt": sdk::now(),
     }))

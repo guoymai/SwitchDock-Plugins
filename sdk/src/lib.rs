@@ -265,6 +265,13 @@ pub fn fs_remove(path: &str) -> Result<bool> {
     }
 }
 
+/// 递归复制文件或目录（目标父目录不存在会自动创建）。
+/// `clone` 为 true 时 macOS 上优先用 APFS 写时复制克隆（`clonefile`），不支持则自动退化为普通复制。
+pub fn fs_copy(from: &str, to: &str, clone: bool) -> Result<bool> {
+    let v = host("fs.copy", json!({ "from": from, "to": to, "clone": clone }))?;
+    Ok(v["cloned"].as_bool().unwrap_or(false))
+}
+
 pub fn fs_list(path: &str) -> Result<Vec<Value>> {
     match host("fs.list", json!({ "path": path })) {
         Ok(v) => Ok(v["entries"].as_array().cloned().unwrap_or_default()),

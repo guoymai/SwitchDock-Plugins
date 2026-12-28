@@ -5,7 +5,9 @@
       "~/.loomy/Partitions/loomy-auth",
       "~/.loomy/Local Storage/leveldb",
       "~/Library/Application Support/SwitchDock/tmp",
-      "/tmp/loomy-package-qa-sd-*"
+      "/tmp/loomy-package-qa-sd-*",
+      "~/.loomy/data",
+      "~/.loomy/artifacts"
     ]
   },
   "apps": {

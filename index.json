@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "SwitchDock Plugins",
-  "generatedAt": "2026-12-28T09:36:28Z",
+  "generatedAt": "2026-12-28T09:47:54Z",
   "plugins": [
     {
       "id": "switchdock-plugin-workbuddy",
@@ -79,7 +79,7 @@
     {
       "id": "switchdock-plugin-loomy",
       "name": "Loomy 账号切换",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "description": "保存与切换 Loomy 桌面客户端的登录态（~/.loomy），查询当前账号的模型额度（积分：永久积分 + 每日赠送积分及重置时间），并支持每日积分签到（需要时可在切换坞内弹出安全验证）。",
       "protocol": 1,
       "license": "MIT",
@@ -92,15 +92,17 @@
           "default_enabled": true
         }
       ],
-      "zip": "loomy/dist/switchdock-plugin-loomy-0.6.0.zip",
-      "sha256": "a9464fd7bdda1fe760a66dece893b2d5f4de40b657ccb3c6720c2df6c8f7a94c",
-      "size": 177362,
+      "zip": "loomy/dist/switchdock-plugin-loomy-0.7.0.zip",
+      "sha256": "9d713c25c32b808c16853d5da4427ae0f338b29e6f5e4c0d77b66ecd32ed9097",
+      "size": 178045,
       "permissions": {
         "fsRoots": [
           "~/.loomy/Partitions/loomy-auth",
           "~/.loomy/Local Storage/leveldb",
           "~/Library/Application Support/SwitchDock/tmp",
-          "/tmp/loomy-package-qa-sd-*"
+          "/tmp/loomy-package-qa-sd-*",
+          "~/.loomy/data",
+          "~/.loomy/artifacts"
         ],
         "appControl": [
           "com.loomy.desktop"
