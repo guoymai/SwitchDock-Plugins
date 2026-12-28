@@ -1,7 +1,7 @@
 # Loomy 账号切换（loomy/）
 
 - 插件 id：`switchdock-plugin-loomy`
-- 版本：`0.7.0`（与 `Cargo.toml` 保持一致，由 `scripts/build.py` 校验）
+- 版本：`0.8.0`（与 `Cargo.toml` 保持一致，由 `scripts/build.py` 校验）
 - 协议：`1`
 - 声明客户端：Loomy（`com.loomy.desktop`）
 - 对应 provider：`loomy`（排序 `20`）
@@ -16,6 +16,7 @@
 - `checkin`
 - `account.import（agent2api-account）`
 - `multiInstance`（`instance.open`：在隔离临时目录里再起一个 Loomy 窗口）
+- `sessionSharing`（`sessions.sharing.status` / `sessions.sharing.set`：Loomy 本机会话库不区分账号，所有账号天然共享同一份本机会话与项目，状态为原生常开、不可切换，仅提供说明文案）
 
 ## 权限声明（`wasm.json`）
 

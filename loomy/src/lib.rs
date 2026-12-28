@@ -19,6 +19,7 @@ use switchdock_plugin_sdk as sdk;
 mod checkin;
 mod instance;
 mod quota;
+mod sessions;
 
 sdk::export_provider!(handle);
 
@@ -62,8 +63,8 @@ fn meta() -> Value {
         "label": "Loomy",
         "order": 20,
         "client": { "bundleId": BUNDLE, "appName": "Loomy" },
-        "capabilities": { "capture": true, "apply": true, "relaunch": true, "quota": true, "checkin": true, "multiInstance": true, "imports": [IMPORT_FORMAT] },
-        "hint": "在 Loomy 里登录要保存的账号，回到这里点「捕获当前账号」；切换时会自动退出并重新启动 Loomy。也支持导入 Agent2API 导出的账号 JSON、查询积分额度与每日签到；点账号旁的「多开」可在独立数据目录里再起一个 Loomy 窗口。",
+        "capabilities": { "capture": true, "apply": true, "relaunch": true, "quota": true, "checkin": true, "multiInstance": true, "sessionSharing": true, "imports": [IMPORT_FORMAT] },
+        "hint": "在 Loomy 里登录要保存的账号，回到这里点「捕获当前账号」；切换时会自动退出并重新启动 Loomy。也支持导入 Agent2API 导出的账号 JSON、查询积分额度与每日签到；点账号旁的「多开」可在独立数据目录里再起一个 Loomy 窗口。Loomy 的本机会话库不区分账号，所有账号天然共享同一份本机会话与项目。",
         "storage": [COOKIES_FILE, LEVELDB_DIRS[0], LEVELDB_DIRS[1], IMPORT_FILE]
     })
 }
@@ -973,6 +974,8 @@ fn handle(method: &str, params: Value) -> Result<Value> {
         "account.import" => account_import(&params),
         "quota.query" => quota::query(&params),
         "checkin.claim" => checkin::claim(&params),
+        "sessions.sharing.status" => Ok(sessions::sharing_status()),
+        "sessions.sharing.set" => sessions::sharing_set(&params),
         other => Err(Error::coded(
             format!("Loomy 插件不支持此操作: {other}"),
             "unsupported",
