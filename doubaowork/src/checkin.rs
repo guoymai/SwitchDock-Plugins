@@ -96,7 +96,7 @@ fn local_device_id() -> Option<String> {
     valid.then(|| text.to_string())
 }
 
-fn endpoint(path: &str) -> String {
+pub(crate) fn endpoint(path: &str) -> String {
     let mut query: Vec<(String, String)> = [
         ("aid", "1044603"),
         ("real_aid", "1044603"),

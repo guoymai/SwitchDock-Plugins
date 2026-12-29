@@ -14,6 +14,7 @@ mod cookies;
 mod handoff;
 mod import;
 mod login;
+mod quota;
 
 use cookies::{Cookie, COOKIES_FILE};
 use sdk::{json, Error, Result, Value};
@@ -62,11 +63,13 @@ fn meta() -> Value {
             "apply": true,
             "relaunch": true,
             "login": true,
+            "quota": true,
             "checkin": true,
             "sessionHandoff": true,
             "imports": [IMPORT_FORMAT],
         },
-        "hint": "在豆包工作里登录要保存的账号，回到这里点「添加账号」粘贴 Cookie / 登录态 JSON，或选择「导入本机登录态」捕获当前账号（捕获只读取登录态，不会退出客户端）。切换账号时会退出并重新启动豆包工作；若从豆包工作内部的智能体会话发起切换，为防止中断正在执行的任务会拒绝退出。也支持导入 Agent2API 导出的账号 JSON 与每日签到（今日已签会自动跳过，需要人机验证时请在官方客户端完成）。支持「项目交接」：把本机项目工作目录、会话记忆与关键上下文整理成交接文件，并把提示词复制到剪贴板，切号后由目标账号的豆包阅读恢复。",
+        "quota": { "unit": "额度", "label": "可用额度" },
+        "hint": "在豆包工作里登录要保存的账号，回到这里点「添加账号」粘贴 Cookie / 登录态 JSON，或选择「导入本机登录态」捕获当前账号（捕获只读取登录态，不会退出客户端）。切换账号时会退出并重新启动豆包工作；若从豆包工作内部的智能体会话发起切换，为防止中断正在执行的任务会拒绝退出。也支持导入 Agent2API 导出的账号 JSON、额度查询与每日签到（今日已签会自动跳过，需要人机验证时请在官方客户端完成）。支持「项目交接」：把本机项目工作目录、会话记忆与关键上下文整理成交接文件，并把提示词复制到剪贴板，切号后由目标账号的豆包阅读恢复。",
         "storage": [COOKIES_FILE, LOCAL_STORAGE_DIR, SESSION_FILE, import::IMPORT_FILE],
     })
 }
@@ -761,6 +764,7 @@ fn handle(method: &str, params: Value) -> Result<Value> {
         "provider.apply" => apply(&params),
         "account.import" => import::account_import(&params),
         "login.methods" => Ok(login::methods()),
+        "quota.query" => quota::query(&params),
         "checkin.claim" => checkin::claim(&params),
         "sessions.handoff.list" => handoff::list_projects(&params),
         "sessions.handoff.export" => handoff::export_handoff(&params),
