@@ -44,7 +44,7 @@ SwitchDock-Plugins/
 | `workbuddy-intl/` | `workbuddy-intl` | `switchdock-plugin-workbuddy-intl` | 0.5.1 | 同上（WorkBuddy 国际站） |
 | `loomy/` | `loomy` | `switchdock-plugin-loomy` | 0.5.3 | 切换 / 额度 / 签到 / 导入 Agent2API 账号 |
 | `dumate/` | `dumate` | `switchdock-plugin-dumate` | 0.2.1 | 切换 / 额度 / 签到 / 模型列表 / 导入 Agent2API 账号 |
-| `doubaowork/` | `doubaowork` | `switchdock-plugin-doubaowork` | 0.1.0 | 切换 / 导入 Agent2API 账号（带自保护，拒绝退出宿主自己） |
+| `doubaowork/` | `doubaowork` | `switchdock-plugin-doubaowork` | 0.4.0 | 切换 / 添加账号（导入、本机捕获）/ 签到 / 项目交接 / 导入 Agent2API 账号（带自保护，拒绝退出宿主自己） |
 | `raccoon/` | `raccoon` | `switchdock-plugin-raccoon` | 0.2.2 | 切换 / 添加账号（网页登录、导入）/ 额度 / 签到 / 模型列表 |
 
 各插件的能力、权限与构建细节见对应文件夹里的 `README.md`。

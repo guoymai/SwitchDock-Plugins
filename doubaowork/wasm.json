@@ -3,7 +3,9 @@
   "fs": {
     "roots": [
       "~/Library/Application Support/Doubao",
-      "~/Library/Application Support/SwitchDock/tmp"
+      "~/Library/Application Support/SwitchDock/tmp",
+      "~/Library/Application Support/SwitchDock/handoff",
+      "~/Doubao"
     ]
   },
   "apps": {
