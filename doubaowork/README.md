@@ -1,7 +1,7 @@
 # 豆包工作账号切换（doubaowork/）
 
 - 插件 id：`switchdock-plugin-doubaowork`
-- 版本：`0.4.0`（与 `Cargo.toml` 保持一致，由 `scripts/build.py` 校验）
+- 版本：`0.4.1`（与 `Cargo.toml` 保持一致，由 `scripts/build.py` 校验）
 - 协议：`1`
 - 声明客户端：豆包工作（`com.bot.pc.doubao`）
 - 对应 provider：`doubaowork`（排序 `40`）
@@ -15,7 +15,7 @@
 - `checkin`（`checkin.claim`：豆包工作每日签到。读取活动配置与每日任务状态，今日已签自动返回 `done`；未签时调用 `/alice/ug/campaign/landing/checkin`，提交前把待确认记录落到 `~/Library/Application Support/SwitchDock/tmp/doubaowork-checkin-<账号>.json`，提交后回查官方状态确认；遇到待确认时后续点击只查询不重复提交；命中人机验证/429 时返回 `verification_required`，基座提示到官方客户端完成验证）
 - `login`（`login.methods`：添加账号弹窗支持「粘贴 Cookie / 登录态 JSON」与「导入本机登录态」；导入内容交给 `account.import`）
 - `account.import（agent2api-account）`（支持 Agent2API 导出的账号 JSON，也支持直接粘贴 `sessionid=…` 的 Cookie 头 / Cookie JSON）
-- `sessionHandoff`（`sessions.handoff.list` / `sessions.handoff.export`：列出本机 `~/Doubao/chats/<日期>/<项目>` 工作目录；导出时只读收集项目说明文件、`~/Library/Application Support/Doubao/Default/.doubao/agent_mode/workspace/.sessions/<会话>` 的 `MEMORY.md`、`board.md`、历次需求和最终回复，生成 `~/Library/Application Support/SwitchDock/handoff/doubao-handoff-<时间>.md` 并返回剪贴板提示词。不修改客户端数据库，不复制项目文件）
+- `sessionHandoff`（`sessions.handoff.list` / `sessions.handoff.export`：列出本机 `~/Doubao/chats/<日期>/<项目>` 工作目录，并用最近关联会话的首条用户需求生成项目显示名（同时返回文件夹名、会话数、文件条目数与包含项预览）；导出时只读收集项目说明文件、`~/Library/Application Support/Doubao/Default/.doubao/agent_mode/workspace/.sessions/<会话>` 的 `MEMORY.md`、`board.md`、历次需求和最终回复，生成 `~/Library/Application Support/SwitchDock/handoff/doubao-handoff-<时间>.md` 并返回剪贴板提示词。不修改客户端数据库，不复制项目文件）
 
 ## 权限声明（`wasm.json`）
 

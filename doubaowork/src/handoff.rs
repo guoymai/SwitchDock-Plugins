@@ -25,9 +25,11 @@ const MAX_TRAJECTORY_READ_BYTES: u64 = 24 * 1024 * 1024;
 #[derive(Clone, Debug)]
 struct ProjectEntry {
     workspace: String,
+    folder: String,
     name: String,
     updated_at: i64,
     file_count: usize,
+    entries: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -127,19 +129,30 @@ fn scan_projects() -> Vec<ProjectEntry> {
             }
             let workspace = format!("{date_path}/{name}");
             let updated_at = child["mtimeMs"].as_i64().unwrap_or(0);
-            let file_count = sdk::fs_list(&workspace)
-                .map(|entries| {
-                    entries
-                        .iter()
-                        .filter(|entry| !entry_name(entry).starts_with('.'))
-                        .count()
+            let children_entries = sdk::fs_list(&workspace).unwrap_or_default();
+            let mut entries: Vec<String> = children_entries
+                .iter()
+                .filter(|entry| !entry_name(entry).starts_with('.'))
+                .map(|entry| {
+                    let entry_name = entry_name(entry);
+                    if entry_is_dir(entry) {
+                        format!("{entry_name}/")
+                    } else {
+                        entry_name
+                    }
                 })
-                .unwrap_or(0);
+                .collect();
+            entries.sort();
+            let file_count = entries.len();
+            entries.truncate(6);
+            let folder = format!("{date_name}/{name}");
             projects.push(ProjectEntry {
                 workspace,
-                name: format!("{date_name}/{name}"),
+                folder: folder.clone(),
+                name: folder,
                 updated_at,
                 file_count,
+                entries,
             });
         }
     }
@@ -305,17 +318,43 @@ fn scan_sessions() -> Vec<SessionEntry> {
     sessions
 }
 
+fn project_label(folder: &str, sessions: &[&SessionEntry]) -> String {
+    let Some(latest) = sessions.first() else {
+        return folder.to_string();
+    };
+    let raw = latest.title.trim();
+    if raw.is_empty() {
+        return folder.to_string();
+    }
+    if raw.chars().count() > 42 {
+        format!("{}…", clip_chars(raw, 42))
+    } else {
+        raw.to_string()
+    }
+}
+
 fn list(params: &Value) -> Result<Value> {
     let uid = text_of(&params["uid"]);
+    // 会话标题来自本机 Agent 会话的历次用户需求；用它作为项目显示名，
+    // 避免只看到 new-chat-1 / new-chat-2 分不清是哪个项目。
+    let sessions = scan_sessions();
     let projects: Vec<Value> = scan_projects()
         .into_iter()
-        .map(|project| {
+        .map(|mut project| {
+            let matched: Vec<&SessionEntry> = sessions
+                .iter()
+                .filter(|session| session.workspace == project.workspace)
+                .collect();
+            project.name = project_label(&project.folder, &matched);
             json!({
                 "id": project.workspace,
                 "name": project.name,
+                "folder": project.folder,
                 "workspace": project.workspace,
                 "updatedAt": project.updated_at,
                 "fileCount": project.file_count,
+                "sessionCount": matched.len(),
+                "entries": project.entries,
             })
         })
         .collect();
@@ -453,10 +492,24 @@ fn export(params: &Value) -> Result<Value> {
         .into_iter()
         .filter(|session| selected_workspaces.contains(&session.workspace))
         .collect();
+    let projects: Vec<ProjectEntry> = projects
+        .into_iter()
+        .map(|mut project| {
+            let matched: Vec<&SessionEntry> = sessions
+                .iter()
+                .filter(|session| session.workspace == project.workspace)
+                .collect();
+            project.name = project_label(&project.folder, &matched);
+            project
+        })
+        .collect();
 
     let now = sdk::now();
     let (date, time) = beijing_parts(now);
-    let project_names: Vec<String> = projects.iter().map(|project| project.name.clone()).collect();
+    let project_names: Vec<String> = projects
+        .iter()
+        .map(|project| format!("{}（{}）", project.name, project.folder))
+        .collect();
     let mut markdown = String::new();
     markdown.push_str("# 豆包工作 · 项目交接文件\n\n");
     markdown.push_str(&format!("- 生成时间：{date} {time}（北京时间）\n"));
@@ -484,7 +537,7 @@ fn export(params: &Value) -> Result<Value> {
             .filter(|session| session.workspace == project.workspace)
             .collect();
         markdown.push_str("---\n\n");
-        markdown.push_str(&format!("## 项目：{}\n\n", project.name));
+        markdown.push_str(&format!("## 项目：{}（{}）\n\n", project.name, project.folder));
         markdown.push_str(&format!("- 本地工作目录：`{}`\n", project.workspace));
         markdown.push_str(&format!(
             "- 更新时间：{}\n",

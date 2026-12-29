@@ -2,7 +2,7 @@
   "id": "switchdock-plugin-doubaowork",
   "name": "豆包工作账号切换",
   "description": "保存与切换豆包工作（Doubao）桌面客户端的本机登录态（Chromium Cookies + Local Storage），捕获时只读不退出客户端；从豆包工作内部发起切换时会拒绝退出以避免中断当前会话。支持通过「添加账号」粘贴 Cookie / 登录态 JSON 或 Agent2API 导出的 doubaowork 账号 JSON 导入账号，并支持每日签到（今日已签自动跳过、待确认防重复提交）与项目交接（把项目工作目录、会话记忆与关键上下文整理成交接文件，写剪贴板提示词后由目标账号的豆包恢复）。",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "protocol": 1,
   "providers": [
     {
