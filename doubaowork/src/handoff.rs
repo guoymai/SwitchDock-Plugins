@@ -42,6 +42,9 @@ struct SessionEntry {
     board: String,
     memory: String,
     replies: Vec<String>,
+    /// 截断前的原始需求文本长度与非空需求条数，用于列表页展示提示与预估大小。
+    assignment_chars: usize,
+    requirement_count: usize,
 }
 
 fn text_of(value: &Value) -> String {
@@ -206,13 +209,21 @@ fn extract_title(assignment: &str, session_id: &str) -> String {
             for next in lines.by_ref() {
                 let trimmed = next.trim();
                 if !trimmed.is_empty() {
-                    return clip_chars(trimmed, 90).replace('\n', " ");
+                    return clip_chars(trimmed, 220).replace('\n', " ");
                 }
             }
         }
     }
     let short: String = session_id.chars().take(8).collect();
     format!("会话 {short}")
+}
+
+fn requirement_count(assignment: &str) -> usize {
+    let count = assignment
+        .lines()
+        .filter(|line| line.trim_start().starts_with("## ["))
+        .count();
+    if count > 0 { count } else if assignment.trim().is_empty() { 0 } else { 1 }
 }
 
 fn assistant_final_replies(trajectory: &str, max_items: usize) -> Vec<String> {
@@ -303,6 +314,8 @@ fn scan_sessions() -> Vec<SessionEntry> {
         let Some(workspace) = workspace else { continue };
         let updated_at = entry["mtimeMs"].as_i64().unwrap_or(0);
         let title = extract_title(&assignment, &session_id);
+        let assignment_chars = assignment.chars().count();
+        let requirements = requirement_count(&assignment);
         sessions.push(SessionEntry {
             id: session_id,
             workspace,
@@ -312,6 +325,8 @@ fn scan_sessions() -> Vec<SessionEntry> {
             board: truncate_chars(&board, 2_000),
             memory: truncate_chars(&memory, 4_000),
             replies,
+            assignment_chars,
+            requirement_count: requirements,
         });
     }
     sessions.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
@@ -333,6 +348,62 @@ fn project_label(folder: &str, sessions: &[&SessionEntry]) -> String {
     }
 }
 
+fn doc_candidates(workspace: &str) -> Vec<(String, String)> {
+    let entries = sdk::fs_list(workspace).unwrap_or_default();
+    let mut candidates: Vec<(String, String)> = Vec::new();
+    for doc in ["AGENTS.md", "CLAUDE.md", "README.md"] {
+        candidates.push((doc.to_string(), format!("{workspace}/{doc}")));
+    }
+    let mut dirs: Vec<String> = entries
+        .iter()
+        .filter(|entry| entry_is_dir(entry))
+        .map(|entry| format!("{workspace}/{}", entry_name(entry)))
+        .collect();
+    dirs.sort();
+    for dir in dirs {
+        let dir_name = dir.rsplit('/').next().unwrap_or("").to_string();
+        for doc in ["AGENTS.md", "CLAUDE.md", "README.md"] {
+            candidates.push((format!("{dir_name}/{doc}"), format!("{dir}/{doc}")));
+        }
+    }
+    candidates
+}
+
+fn project_doc_labels(workspace: &str) -> Vec<String> {
+    doc_candidates(workspace)
+        .into_iter()
+        .filter(|(_, path)| sdk::fs_exists(path))
+        .map(|(label, _)| label)
+        .take(6)
+        .collect()
+}
+
+fn estimated_size_kb(project: &ProjectEntry, matched: &[&SessionEntry], doc_count: usize) -> usize {
+    let mut chars = 512usize;
+    for session in matched {
+        chars += session.assignment.chars().count().min(8_000)
+            + session.board.chars().count().min(2_000)
+            + session.memory.chars().count().min(4_000)
+            + session.replies.iter().map(|reply| reply.chars().count().min(900)).sum::<usize>();
+    }
+    // 说明文件只按存在数量估算，不为了列表页把大文件全部读入内存。
+    chars += doc_count * 1_000 + project.file_count.min(40) * 24;
+    ((chars + 1023) / 1024).max(1)
+}
+
+fn list_warning(project: &ProjectEntry, matched: &[&SessionEntry]) -> Option<String> {
+    if matched.is_empty() {
+        return Some("未找到关联 Agent 会话，仅交接项目说明与文件结构".to_string());
+    }
+    if matched.iter().any(|session| session.assignment_chars > 6_000) {
+        return Some("含较长会话，将提取最近需求与最终回复".to_string());
+    }
+    if project.file_count > 20 {
+        return Some("项目较大，交接文件只记录路径与摘要".to_string());
+    }
+    None
+}
+
 fn list(params: &Value) -> Result<Value> {
     let uid = text_of(&params["uid"]);
     // 会话标题来自本机 Agent 会话的历次用户需求；用它作为项目显示名，
@@ -346,6 +417,19 @@ fn list(params: &Value) -> Result<Value> {
                 .filter(|session| session.workspace == project.workspace)
                 .collect();
             project.name = project_label(&project.folder, &matched);
+            let doc_files = project_doc_labels(&project.workspace);
+            let memory_count = matched
+                .iter()
+                .filter(|session| !session.memory.trim().is_empty())
+                .count();
+            let requirement_count: usize = matched.iter().map(|session| session.requirement_count).sum();
+            let reply_count: usize = matched.iter().map(|session| session.replies.len()).sum();
+            let summary = matched
+                .first()
+                .map(|session| clip_chars(session.title.trim(), 220))
+                .unwrap_or_default();
+            let warning = list_warning(&project, &matched);
+            let estimated_size_kb = estimated_size_kb(&project, &matched, doc_files.len());
             json!({
                 "id": project.workspace,
                 "name": project.name,
@@ -355,6 +439,13 @@ fn list(params: &Value) -> Result<Value> {
                 "fileCount": project.file_count,
                 "sessionCount": matched.len(),
                 "entries": project.entries,
+                "summary": if summary.is_empty() { Value::Null } else { json!(summary) },
+                "docFiles": doc_files,
+                "memoryCount": memory_count,
+                "requirementCount": requirement_count,
+                "replyCount": reply_count,
+                "estimatedSizeKB": estimated_size_kb,
+                "warning": if warning.is_some() { json!(warning) } else { Value::Null },
             })
         })
         .collect();
@@ -386,22 +477,7 @@ fn project_doc_files(workspace: &str) -> String {
         out.push('\n');
     }
     // 先看项目根目录，再看一层子目录（例如 SwitchDock/AGENTS.md），最多摘录 6 份说明文件。
-    let mut candidates: Vec<(String, String)> = Vec::new();
-    for doc in ["AGENTS.md", "CLAUDE.md", "README.md"] {
-        candidates.push((doc.to_string(), format!("{workspace}/{doc}")));
-    }
-    let mut dirs: Vec<String> = entries
-        .iter()
-        .filter(|entry| entry_is_dir(entry))
-        .map(|entry| format!("{workspace}/{}", entry_name(entry)))
-        .collect();
-    dirs.sort();
-    for dir in dirs {
-        let dir_name = dir.rsplit('/').next().unwrap_or("").to_string();
-        for doc in ["AGENTS.md", "CLAUDE.md", "README.md"] {
-            candidates.push((format!("{dir_name}/{doc}"), format!("{dir}/{doc}")));
-        }
-    }
+    let candidates = doc_candidates(workspace);
     let mut included = 0;
     for (label, path) in candidates {
         if included >= 6 {
@@ -458,6 +534,11 @@ fn export(params: &Value) -> Result<Value> {
     let to_uid = text_of(&params["toUid"]);
     let from_name = text_of(&params["fromName"]);
     let to_name = text_of(&params["toName"]);
+    let from_client = text_of(&params["fromClient"]);
+    let to_client = text_of(&params["toClient"]);
+    let module = text_of(&params["module"]);
+    let include_memory = params["includeMemory"].as_bool().unwrap_or(true);
+    let keep_paths = params["keepPaths"].as_bool().unwrap_or(true);
     let requested: Vec<String> = params["projectIds"]
         .as_array()
         .map(|items| {
@@ -510,24 +591,39 @@ fn export(params: &Value) -> Result<Value> {
         .iter()
         .map(|project| format!("{}（{}）", project.name, project.folder))
         .collect();
-    let mut markdown = String::new();
-    markdown.push_str("# 豆包工作 · 项目交接文件\n\n");
-    markdown.push_str(&format!("- 生成时间：{date} {time}（北京时间）\n"));
-    markdown.push_str(&format!(
-        "- 来源账号：{}\n",
+    let source_label = if from_client.is_empty() {
         if from_name.is_empty() { from_uid.clone() } else { from_name.clone() }
-    ));
-    markdown.push_str(&format!(
-        "- 目标账号：{}\n",
-        if to_name.is_empty() { to_uid.clone() } else { to_name.clone() }
-    ));
+    } else {
+        format!(
+            "{} · {}",
+            from_client,
+            if from_name.is_empty() { from_uid.clone() } else { from_name.clone() }
+        )
+    };
+    let target_client = if to_client.is_empty() { "目标客户端".to_string() } else { to_client.clone() };
+    let target_label = if to_name.is_empty() { to_uid.clone() } else { to_name.clone() };
+    let mut markdown = String::new();
+    markdown.push_str(&format!("# 跨客户端项目交接文件 · {source_label} → {target_client}\n\n"));
+    markdown.push_str(&format!("- 生成时间：{date} {time}（北京时间）\n"));
+    markdown.push_str(&format!("- 来源客户端：{}\n", if from_client.is_empty() { "未知" } else { &from_client }));
+    markdown.push_str(&format!("- 来源账号：{}\n", if from_name.is_empty() { from_uid.clone() } else { from_name.clone() }));
+    markdown.push_str(&format!("- 目标客户端：{target_client}\n"));
+    markdown.push_str(&format!("- 目标账号：{target_label}\n"));
     markdown.push_str(&format!("- 项目数量：{}\n", projects.len()));
     markdown.push_str(&format!("- 关联会话数量：{}\n", sessions.len()));
-    markdown.push_str("- 说明：本文件由切换坞根据本机工作目录与 Agent 会话记录整理；项目文件没有复制，仍位于原路径。\n\n");
-    markdown.push_str("## 给目标账号豆包 Agent 的恢复指引\n\n");
-    markdown.push_str("1. 先确认下面每个项目的本地工作目录存在；如果不存在，请直接告诉我缺失路径，不要猜测或新建到别处。\n");
-    markdown.push_str("2. 阅读每个项目的说明文件和交接内容；不要删除、覆盖或重命名项目里的已有文件。\n");
-    markdown.push_str("3. 在当前账号里为每个项目建立项目/会话，工作目录指向对应路径；如果创建项目需要我在客户端里手动确认，请提示我。\n");
+    markdown.push_str(&format!("- 包含会话记忆：{}\n", if include_memory { "是" } else { "否" }));
+    markdown.push_str(&format!("- 引用原项目路径：{}\n", if keep_paths { "是（项目文件未复制，仍位于原路径）" } else { "否" }));
+    markdown.push_str("- 说明：本文件由切换坞根据本机工作目录与 Agent 会话记录只读整理，不会修改任何客户端数据库，也不包含账号登录态。\n\n");
+    markdown.push_str(&format!("## 给目标账号 Agent（{target_client}）的恢复指引\n\n"));
+    if keep_paths {
+        markdown.push_str("1. 先确认下面每个项目的本地工作目录存在；如果不存在，请直接告诉我缺失路径，不要猜测或新建到别处。\n");
+        markdown.push_str("2. 阅读每个项目的说明文件和交接内容；不要删除、覆盖或重命名项目里的已有文件。\n");
+        markdown.push_str("3. 在当前客户端里为每个项目建立项目/会话，工作目录指向对应路径；如果创建项目需要我在客户端里手动确认，请提示我。\n");
+    } else {
+        markdown.push_str("1. 本次交接没有引用原项目路径，请先向我确认每个项目的工作目录，不要猜测或新建到别处。\n");
+        markdown.push_str("2. 阅读交接文件里的项目概况与上下文；不要删除、覆盖或重命名任何已有文件。\n");
+        markdown.push_str("3. 在当前客户端里为每个项目建立项目/会话，并询问我需要挂载的本地目录。\n");
+    }
     markdown.push_str("4. 结合「会话记忆」「历次用户需求」「关键回复」理解之前的进度和未完成事项；第一轮先给我一份恢复摘要（项目、路径、当前进度、下一步待办），不要重复已经完成的工作。\n");
     markdown.push_str("5. 这里没有云端逐字历史、附件或服务端记忆，无法还原的部分请向我确认。\n\n");
 
@@ -538,7 +634,11 @@ fn export(params: &Value) -> Result<Value> {
             .collect();
         markdown.push_str("---\n\n");
         markdown.push_str(&format!("## 项目：{}（{}）\n\n", project.name, project.folder));
-        markdown.push_str(&format!("- 本地工作目录：`{}`\n", project.workspace));
+        if keep_paths {
+            markdown.push_str(&format!("- 本地工作目录：`{}`\n", project.workspace));
+        } else {
+            markdown.push_str("- 本地工作目录：本次交接未引用原路径\n");
+        }
         markdown.push_str(&format!(
             "- 更新时间：{}\n",
             if project.updated_at > 0 {
@@ -550,16 +650,22 @@ fn export(params: &Value) -> Result<Value> {
         ));
         markdown.push_str(&format!("- 关联会话：{} 个\n\n", project_sessions.len()));
         markdown.push_str("### 项目文件\n\n");
-        let doc = project_doc_files(&project.workspace);
-        if doc.trim().is_empty() {
-            markdown.push_str("- 目录为空或没有可读取的说明文件。\n\n");
+        if !keep_paths {
+            markdown.push_str("- 本次交接未引用原项目文件与目录结构，请向用户确认工作目录。\n\n");
         } else {
-            markdown.push_str(&doc);
-            markdown.push('\n');
+            let doc = project_doc_files(&project.workspace);
+            if doc.trim().is_empty() {
+                markdown.push_str("- 目录为空或没有可读取的说明文件。\n\n");
+            } else {
+                markdown.push_str(&doc);
+                markdown.push('\n');
+            }
         }
         markdown.push_str("### 会话记忆与上下文\n\n");
-        if project_sessions.is_empty() {
-            markdown.push_str("未找到关联的 Agent 会话记录；请让目标账号的豆包直接读取本地工作目录继续。\n\n");
+        if !include_memory {
+            markdown.push_str("本次交接未包含会话记忆、历次用户需求与关键回复。\n\n");
+        } else if project_sessions.is_empty() {
+            markdown.push_str("未找到关联的 Agent 会话记录；请让目标账号的 Agent 直接读取本地工作目录继续。\n\n");
         } else {
             for session in project_sessions {
                 markdown.push_str(&session_markdown(session));
@@ -568,7 +674,11 @@ fn export(params: &Value) -> Result<Value> {
     }
 
     let handoff_dir = sdk::expand(HANDOFF_DIR);
-    let filename = format!("doubao-handoff-{date}-{}.md", time.replace(':', ""));
+    let filename = if module == "cross-client" {
+        format!("cross-client-{date}-{}.md", time.replace(':', ""))
+    } else {
+        format!("doubao-handoff-{date}-{}.md", time.replace(':', ""))
+    };
     let path = format!("{handoff_dir}/{filename}");
     sdk::fs_write_bytes(&path, markdown.as_bytes(), Some(0o600)).map_err(|error| {
         Error::coded(
@@ -580,7 +690,7 @@ fn export(params: &Value) -> Result<Value> {
 
     let names_text = project_names.join("、");
     let prompt = format!(
-        "请先阅读交接文件 `{path}`。\n它记录了我在原账号使用的项目（{names_text}）的本地工作目录、项目说明、会话记忆和历史上下文。请按文件里的「恢复指引」在当前账号帮我恢复这些项目：确认工作目录、整理并保存项目记忆、列出未完成事项，然后先给我一份恢复摘要。"
+        "你现在接手一个从「{source_label}」交接过来的项目，当前目标客户端是「{target_client} · {target_label}」。\n\n请先阅读这份交接文件：\n{path}\n\n它记录了项目（{names_text}）的本地工作目录、项目说明、会话记忆和历史上下文。请按文件里的「恢复指引」在当前客户端帮我恢复这些项目：确认工作目录、整理并保存项目记忆、列出未完成事项，然后先给我一份恢复摘要。不要修改源客户端的数据。"
     );
     Ok(json!({
         "exported": true,
