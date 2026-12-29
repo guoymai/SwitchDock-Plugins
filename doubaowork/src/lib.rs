@@ -11,6 +11,7 @@
 
 mod cookies;
 mod import;
+mod login;
 
 use cookies::{Cookie, COOKIES_FILE};
 use sdk::{json, Error, Result, Value};
@@ -58,9 +59,10 @@ fn meta() -> Value {
             "capture": true,
             "apply": true,
             "relaunch": true,
+            "login": true,
             "imports": [IMPORT_FORMAT],
         },
-        "hint": "在豆包工作里登录要保存的账号，回到这里点「捕获当前账号」即可（捕获只读取登录态，不会退出客户端）。切换账号时会退出并重新启动豆包工作；若从豆包工作内部的智能体会话发起切换，为防止中断正在执行的任务会拒绝退出。也支持导入 Agent2API 导出的账号 JSON。",
+        "hint": "在豆包工作里登录要保存的账号，回到这里点「添加账号」粘贴 Cookie / 登录态 JSON，或选择「导入本机登录态」捕获当前账号（捕获只读取登录态，不会退出客户端）。切换账号时会退出并重新启动豆包工作；若从豆包工作内部的智能体会话发起切换，为防止中断正在执行的任务会拒绝退出。也支持导入 Agent2API 导出的账号 JSON。",
         "storage": [COOKIES_FILE, LOCAL_STORAGE_DIR, SESSION_FILE, import::IMPORT_FILE],
     })
 }
@@ -734,6 +736,7 @@ fn handle(method: &str, params: Value) -> Result<Value> {
         "provider.validate" => validate(&params["snapshot"]),
         "provider.apply" => apply(&params),
         "account.import" => import::account_import(&params),
+        "login.methods" => Ok(login::methods()),
         other => Err(Error::coded(
             format!("豆包工作插件不支持此操作: {other}"),
             "unsupported",

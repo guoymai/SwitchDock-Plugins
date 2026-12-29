@@ -288,15 +288,45 @@ fn extract_cookie_value(raw: &Value, secret: &Value) -> Option<Value> {
     None
 }
 
-/// 把 Agent2API 导出的账号对象转换成 SwitchDock 快照（虚拟文件）。
+fn looks_like_account_export(value: &Value) -> bool {
+    let Some(map) = value.as_object() else { return false };
+    ["pluginSecret", "pluginPublic", "provider", "cookies", "cookie", "cookieHeader", "cookie_header"]
+        .iter()
+        .any(|key| map.contains_key(*key))
+}
+
+/// 把 Agent2API 导出的账号对象、账号导出 JSON 文本或直接粘贴的 Cookie 头转换成 SwitchDock 快照（虚拟文件）。
 pub fn account_import(params: &Value) -> Result<Value> {
-    let item = &params["account"];
-    if !item.is_object() {
+    let raw_item = &params["account"];
+    if !raw_item.is_object() {
         return Err(Error::coded(
             "这不是一个豆包工作账号导出对象",
             "doubaowork_import_invalid",
         ));
     }
+    // 添加账号弹窗对非 JSON 文本（Cookie 头 / Cookie JSON 字符串）会包成 {"rawText": "..."} 传进来；
+    // 若 rawText 本身是一段完整的账号导出 JSON 对象，则还原成导出对象继续走标准导入流程。
+    let raw_text = raw_item["rawText"]
+        .as_str()
+        .map(str::trim)
+        .filter(|text| !text.is_empty());
+    let mut parsed_export: Option<Value> = None;
+    let mut cookie_text: Option<String> = None;
+    if let Some(text) = raw_text {
+        let mut treated_as_export = false;
+        if text.starts_with('{') {
+            if let Ok(parsed) = serde_json::from_str::<Value>(text) {
+                if looks_like_account_export(&parsed) {
+                    parsed_export = Some(parsed);
+                    treated_as_export = true;
+                }
+            }
+        }
+        if !treated_as_export {
+            cookie_text = Some(text.to_string());
+        }
+    }
+    let item = parsed_export.as_ref().unwrap_or(raw_item);
     let format = item["format"].as_str().unwrap_or("").trim();
     if !format.is_empty() && format != IMPORT_FORMAT {
         return Err(Error::unsupported());
@@ -350,23 +380,37 @@ pub fn account_import(params: &Value) -> Result<Value> {
         }
     }
 
-    let cookie_value = extract_cookie_value(item, &secret).or_else(|| {
-        secret_as_text.as_ref().map(|text| json!(text))
-    });
+    let from_agent_export = item.get("pluginSecret").is_some()
+        || item.get("pluginPublic").is_some()
+        || format == IMPORT_FORMAT
+        || (item["provider"].as_str().is_some() && cookie_text.is_none());
+    let cookie_value = extract_cookie_value(item, &secret)
+        .or_else(|| secret_as_text.as_ref().map(|text| json!(text)))
+        .or_else(|| cookie_text.as_ref().map(|text| json!(text)));
     let Some(cookie_value) = cookie_value else {
+        let hint = if from_agent_export {
+            "请在 Agent2API 里导出包含 Cookie 的豆包工作账号 JSON。"
+        } else {
+            "请粘贴包含 sessionid 的豆包工作 Cookie 头（例如 sessionid=…; …），或到 Agent2API 重新导出账号 JSON。"
+        };
         return Err(Error::coded(
-            "导出数据里缺少豆包工作登录 Cookie（sessionid）",
+            "导入内容里缺少豆包工作登录 Cookie（sessionid）",
             "doubaowork_import_invalid",
         )
-        .with_hint("请在 Agent2API 里导出包含 Cookie 的豆包工作账号 JSON。", None));
+        .with_hint(hint, None));
     };
     let cookies = parse_cookie_value(&cookie_value, 0)?;
     if cookies.is_empty() || !cookies::has_session(&cookies) {
+        let hint = if from_agent_export {
+            "请在 Agent2API 里重新读取/导出豆包工作账号，确保包含 sessionid。"
+        } else {
+            "请确认粘贴的 Cookie 里包含豆包工作登录会话 sessionid（或 sessionid_ss）。"
+        };
         return Err(Error::coded(
-            "导出数据里缺少豆包工作登录 Cookie（sessionid）",
+            "导入内容里缺少豆包工作登录 Cookie（sessionid）",
             "doubaowork_import_invalid",
         )
-        .with_hint("请在 Agent2API 里重新读取/导出豆包工作账号，确保包含 sessionid。", None));
+        .with_hint(hint, None));
     }
 
     let export_user = top_or_nested(
@@ -419,10 +463,14 @@ pub fn account_import(params: &Value) -> Result<Value> {
         IdentityLookup::Found(profile) => Some(profile),
         IdentityLookup::Unauthorized => {
             return Err(Error::coded(
-                "这个豆包工作导入会话已失效，请到 Agent2API 重新登录并导出该账号后再导入",
+                if from_agent_export {
+                    "这个豆包工作导入会话已失效，请到 Agent2API 重新登录并导出该账号后再导入"
+                } else {
+                    "这个豆包工作 Cookie 已失效，请重新登录豆包工作并复制最新的 sessionid 后再导入"
+                },
                 "doubaowork_import_expired",
             )
-            .with_hint("在 Agent2API 中重新登录豆包工作账号，重新导出后再导入。", None));
+            .with_hint("在 Agent2API 中重新登录豆包工作账号，重新导出后再导入；或粘贴最新的豆包工作 Cookie。", None));
         }
         IdentityLookup::Unavailable(message) => {
             if export_user.is_empty() {
@@ -430,7 +478,7 @@ pub fn account_import(params: &Value) -> Result<Value> {
                     format!("无法联网核对豆包工作导入会话：{message}"),
                     "doubaowork_import_network",
                 )
-                .with_hint("请检查网络后重试，或到 Agent2API 重新导出包含 userId 的账号 JSON。", None));
+                .with_hint("请检查网络后重试，或粘贴带有账号 UID 的 Agent2API 导出 JSON。", None));
             }
             None
         }
@@ -487,7 +535,8 @@ pub fn account_import(params: &Value) -> Result<Value> {
     };
     let mut account = identity_json(&profile);
     let base_detail = account["detail"].as_str().unwrap_or("").to_string();
-    let mut detail = format!("{base_detail} · 导入自 Agent2API 导出");
+    let import_label = if from_agent_export { "导入自 Agent2API 导出" } else { "手动导入登录态" };
+    let mut detail = format!("{base_detail} · {import_label}");
     if online.is_none() {
         detail.push_str("（暂未联网核对）");
     }
@@ -496,7 +545,7 @@ pub fn account_import(params: &Value) -> Result<Value> {
     let now = sdk::now();
     let payload = json!({
         "version": 1,
-        "source": "agent2api",
+        "source": if from_agent_export { "agent2api" } else { "cookie" },
         "uid": account["uid"],
         "name": account["suggestedName"],
         "cookies": cookies.iter().map(cookies::cookie_to_json).collect::<Vec<_>>(),

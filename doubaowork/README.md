@@ -1,7 +1,7 @@
 # 豆包工作账号切换（doubaowork/）
 
 - 插件 id：`switchdock-plugin-doubaowork`
-- 版本：`0.1.0`（与 `Cargo.toml` 保持一致，由 `scripts/build.py` 校验）
+- 版本：`0.2.0`（与 `Cargo.toml` 保持一致，由 `scripts/build.py` 校验）
 - 协议：`1`
 - 声明客户端：豆包工作（`com.bot.pc.doubao`）
 - 对应 provider：`doubaowork`（排序 `40`）
@@ -12,7 +12,8 @@
 - `capture`
 - `apply`
 - `relaunch`
-- `account.import（agent2api-account）`
+- `login`（`login.methods`：添加账号弹窗支持「粘贴 Cookie / 登录态 JSON」与「导入本机登录态」；导入内容交给 `account.import`）
+- `account.import（agent2api-account）`（支持 Agent2API 导出的账号 JSON，也支持直接粘贴 `sessionid=…` 的 Cookie 头 / Cookie JSON）
 
 ## 权限声明（`wasm.json`）
 

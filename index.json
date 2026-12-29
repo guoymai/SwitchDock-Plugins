@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "SwitchDock Plugins",
-  "generatedAt": "2026-12-28T14:21:41Z",
+  "generatedAt": "2026-12-29T18:39:05Z",
   "plugins": [
     {
       "id": "switchdock-plugin-workbuddy",
@@ -230,8 +230,8 @@
     {
       "id": "switchdock-plugin-doubaowork",
       "name": "豆包工作账号切换",
-      "version": "0.1.0",
-      "description": "保存与切换豆包工作（Doubao）桌面客户端的本机登录态（Chromium Cookies + Local Storage），捕获时只读不退出客户端；从豆包工作内部发起切换时会拒绝退出以避免中断当前会话。支持导入 Agent2API 导出的 doubaowork 账号 JSON。",
+      "version": "0.2.0",
+      "description": "保存与切换豆包工作（Doubao）桌面客户端的本机登录态（Chromium Cookies + Local Storage），捕获时只读不退出客户端；从豆包工作内部发起切换时会拒绝退出以避免中断当前会话。支持通过「添加账号」粘贴 Cookie / 登录态 JSON 或 Agent2API 导出的 doubaowork 账号 JSON 导入账号。",
       "protocol": 1,
       "license": "MIT",
       "folder": "doubaowork",
@@ -243,9 +243,9 @@
           "default_enabled": true
         }
       ],
-      "zip": "doubaowork/dist/switchdock-plugin-doubaowork-0.1.0.zip",
-      "sha256": "80f2990394049a7bcdcc9ad0f4447985d14011ca6e607375d3220c39e8dc9337",
-      "size": 311431,
+      "zip": "doubaowork/dist/switchdock-plugin-doubaowork-0.2.0.zip",
+      "sha256": "c53405c73258f5dcf5e59fd05d1849316d8f958acbc73e273640fa87867b888e",
+      "size": 312862,
       "permissions": {
         "fsRoots": [
           "~/Library/Application Support/Doubao"
