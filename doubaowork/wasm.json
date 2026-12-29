@@ -2,7 +2,8 @@
   "abi": 1,
   "fs": {
     "roots": [
-      "~/Library/Application Support/Doubao"
+      "~/Library/Application Support/Doubao",
+      "~/Library/Application Support/SwitchDock/tmp"
     ]
   },
   "apps": {

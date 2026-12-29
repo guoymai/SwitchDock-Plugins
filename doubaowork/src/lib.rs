@@ -9,6 +9,7 @@
 //!   不改动任何文件，避免退出客户端时把正在执行的会话一起杀掉；
 //! * 导入：支持 Agent2API 导出的 `doubaowork` 账号 JSON（Cookie 数组 / Cookie 头）。
 
+mod checkin;
 mod cookies;
 mod import;
 mod login;
@@ -30,7 +31,7 @@ const SESSION_STORAGE_DIR: &str = "~/Library/Application Support/Doubao/Default/
 const SESSION_FILE: &str = "~/.switchdock/doubaowork/session.json";
 
 const IDENTITY_URL: &str = "https://www.doubao.com/passport/account/info/v2/?account_sdk_source=web&sdk_version=2.2.5&aid=582478&real_aid=582478&device_platform=web&samantha_web=1&use-olympus-account=1";
-const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36";
+pub(crate) const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36";
 
 const MAX_LOCAL_FILE_BYTES: usize = 24 * 1024 * 1024;
 
@@ -60,9 +61,10 @@ fn meta() -> Value {
             "apply": true,
             "relaunch": true,
             "login": true,
+            "checkin": true,
             "imports": [IMPORT_FORMAT],
         },
-        "hint": "在豆包工作里登录要保存的账号，回到这里点「添加账号」粘贴 Cookie / 登录态 JSON，或选择「导入本机登录态」捕获当前账号（捕获只读取登录态，不会退出客户端）。切换账号时会退出并重新启动豆包工作；若从豆包工作内部的智能体会话发起切换，为防止中断正在执行的任务会拒绝退出。也支持导入 Agent2API 导出的账号 JSON。",
+        "hint": "在豆包工作里登录要保存的账号，回到这里点「添加账号」粘贴 Cookie / 登录态 JSON，或选择「导入本机登录态」捕获当前账号（捕获只读取登录态，不会退出客户端）。切换账号时会退出并重新启动豆包工作；若从豆包工作内部的智能体会话发起切换，为防止中断正在执行的任务会拒绝退出。也支持导入 Agent2API 导出的账号 JSON 与每日签到（今日已签会自动跳过，需要人机验证时请在官方客户端完成）。",
         "storage": [COOKIES_FILE, LOCAL_STORAGE_DIR, SESSION_FILE, import::IMPORT_FILE],
     })
 }
@@ -320,10 +322,10 @@ fn capture_local_storage() -> Result<Vec<Value>> {
     Ok(files)
 }
 
-struct SessionPayload {
-    cookies: Vec<Cookie>,
-    imported: bool,
-    uid: String,
+pub(crate) struct SessionPayload {
+    pub(crate) cookies: Vec<Cookie>,
+    pub(crate) imported: bool,
+    pub(crate) uid: String,
 }
 
 fn parse_cookie_array(value: &Value) -> Result<Vec<Cookie>> {
@@ -356,6 +358,26 @@ fn parse_session_bytes(bytes: &[u8], expected_import: bool) -> Result<SessionPay
         imported: expected_import || source == "agent2api",
         uid,
     })
+}
+
+/// 从 `checkin.claim` 等方法的 `files` 参数里取出登录会话（Cookie 快照）。
+pub(crate) fn session_from_files(files: Option<&Vec<Value>>) -> Result<SessionPayload> {
+    let Some(files) = files else {
+        return Err(Error::coded("缺少豆包工作登录会话文件", "bad_snapshot"));
+    };
+    for file in files {
+        let path = file["path"].as_str().unwrap_or("");
+        if path != SESSION_FILE && path != import::IMPORT_FILE {
+            continue;
+        }
+        let data = file["data"].as_str().unwrap_or("");
+        if data.is_empty() {
+            return Err(Error::coded("豆包工作登录会话文件内容为空", "bad_snapshot"));
+        }
+        let bytes = cookies::base64_decode(data)?;
+        return parse_session_bytes(&bytes, path == import::IMPORT_FILE);
+    }
+    Err(Error::coded("快照里缺少豆包工作的登录会话文件（Cookies）", "bad_snapshot"))
 }
 
 // ─────────────────────────── provider.* ───────────────────────────
@@ -737,6 +759,7 @@ fn handle(method: &str, params: Value) -> Result<Value> {
         "provider.apply" => apply(&params),
         "account.import" => import::account_import(&params),
         "login.methods" => Ok(login::methods()),
+        "checkin.claim" => checkin::claim(&params),
         other => Err(Error::coded(
             format!("豆包工作插件不支持此操作: {other}"),
             "unsupported",
