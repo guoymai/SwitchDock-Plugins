@@ -1,6 +1,6 @@
 [package]
 name = "switchdock-plugin-doubaowork"
-version = "0.6.0"
+version = "0.6.1"
 edition = "2021"
 
 [lib]

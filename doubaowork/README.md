@@ -1,7 +1,7 @@
 # 豆包工作账号切换（doubaowork/）
 
 - 插件 id：`switchdock-plugin-doubaowork`
-- 版本：`0.6.0`（与 `Cargo.toml` 保持一致，由 `scripts/build.py` 校验）
+- 版本：`0.6.1`（与 `Cargo.toml` 保持一致，由 `scripts/build.py` 校验）
 - 协议：`1`
 - 声明客户端：豆包工作（`com.bot.pc.doubao`）
 - 对应 provider：`doubaowork`（排序 `40`）
@@ -12,7 +12,7 @@
 - `capture`
 - `apply`
 - `relaunch`
-- `quota`（`quota.query`：豆包工作额度查询。对齐 Agent2API 口径，调用控制面 `/alice/commerce/sale/subscription/quota/summary/`（404/405 回退 `overview`），按 5 小时 / 近 7 天 / 每月窗口与奖励额度汇总；区分个人/企业订阅；只使用账号快照里的 Cookies，支持批量刷新同一客户端全部已保存账号；登录失效、人机验证、响应不可识别分别返回明确错误）
+- `quota`（`quota.query`：豆包工作额度查询。对齐 Agent2API 口径，调用控制面 `/alice/commerce/sale/subscription/quota/summary/`（404/405 回退 `overview`），按 5 小时 / 近 7 天 / 每月窗口与奖励额度汇总；区分个人/企业订阅；按账号快照里的 Cookies 查询，支持批量刷新同一客户端全部已保存账号；快照登录态过期且本机客户端当前登录的正是该账号时，只读读取客户端已续期的 Cookie 重试并通过 `snapshotUpdate` 把新会话写回快照；其它账号仍只用自己的快照；登录失效、人机验证、响应不可识别分别返回明确错误）
 - `checkin`（`checkin.claim`：豆包工作每日签到。读取活动配置与每日任务状态，今日已签自动返回 `done`；未签时调用 `/alice/ug/campaign/landing/checkin`，提交前把待确认记录落到 `~/Library/Application Support/SwitchDock/tmp/doubaowork-checkin-<账号>.json`，提交后回查官方状态确认；遇到待确认时后续点击只查询不重复提交；命中人机验证/429 时返回 `verification_required`，基座提示到官方客户端完成验证）
 - `login`（`login.methods`：添加账号弹窗支持「粘贴 Cookie / 登录态 JSON」与「导入本机登录态」；导入内容交给 `account.import`）
 - `account.import（agent2api-account）`（支持 Agent2API 导出的账号 JSON，也支持直接粘贴 `sessionid=…` 的 Cookie 头 / Cookie JSON）

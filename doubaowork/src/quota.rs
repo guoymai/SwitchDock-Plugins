@@ -304,7 +304,96 @@ pub fn query(params: &Value) -> Result<Value> {
     if !cookies::has_session(&session.cookies) {
         return Err(auth_expired());
     }
-    let cookie_header = cookies::cookie_header(&session.cookies);
+    match query_with_cookies(&session.cookies, &session.uid) {
+        Ok(result) => Ok(result),
+        Err(error) if error.code.as_deref() == Some("quota_auth_expired") => {
+            // 已保存快照里的登录态过期时，如果本机客户端当前登录的正是这个账号，
+            // 只读读取客户端已经续期的 Cookies 重试，并把新凭证通过 snapshotUpdate 写回快照；
+            // 其它已保存账号仍严格使用各自快照，不会被当前账号的凭据串号。
+            let Some((live_cookies, update)) = fresh_live_session(&files, &session.uid) else {
+                return Err(error);
+            };
+            let mut result = query_with_cookies(&live_cookies, &session.uid)?;
+            result["snapshotUpdate"] = update;
+            Ok(result)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+/// 只读读取本机豆包工作当前登录的 Cookies：仅当当前登录账号与快照 uid 一致时，
+/// 生成一份更新后的会话快照（保持原快照文件路径与附加字段），供基座写回 vault。
+fn fresh_live_session(files: &[Value], session_uid: &str) -> Option<(Vec<cookies::Cookie>, Value)> {
+    let session_file = files.iter().find(|file| {
+        matches!(
+            file["path"].as_str(),
+            Some(path) if path == crate::SESSION_FILE || path == crate::import::IMPORT_FILE
+        )
+    })?;
+    let path = session_file["path"].as_str()?;
+    let live = cookies::read_live_cookies().ok()?;
+    if !cookies::has_session(&live) {
+        return None;
+    }
+    let profile = match crate::identity_lookup(&live) {
+        crate::IdentityLookup::Found(profile) => profile,
+        _ => return None,
+    };
+    let identity = crate::identity_json(&profile);
+    if identity["uid"].as_str() != Some(session_uid) {
+        return None;
+    }
+
+    let mode = session_file["mode"].as_u64().unwrap_or(384);
+    let now = sdk::now();
+    let existing = cookies::base64_decode(session_file["data"].as_str().unwrap_or(""))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({ "version": 1 }));
+    let mut payload = existing;
+    payload["version"] = json!(1);
+    if payload["source"].as_str().is_none() {
+        payload["source"] = json!(if path == crate::SESSION_FILE { "desktop" } else { "live" });
+    }
+    payload["uid"] = json!(session_uid);
+    payload["name"] = identity["suggestedName"].clone();
+    payload["cookies"] = json!(live.iter().map(cookies::cookie_to_json).collect::<Vec<_>>());
+    payload["capturedAt"] = json!(now);
+    if path == crate::import::IMPORT_FILE {
+        payload["refreshedAt"] = json!(now);
+    }
+    let bytes = serde_json::to_vec(&payload).ok()?;
+    let mut update = json!({
+        "files": [{
+            "path": path,
+            "encoding": "base64",
+            "data": cookies::base64_encode(&bytes),
+            "mode": mode,
+        }],
+    });
+    if let Some(expires_at) = session_expiry_ms(&live) {
+        update["expiresAt"] = json!(expires_at);
+    }
+    Some((live, update))
+}
+
+/// 会话 Cookie 的到期时间（Unix 毫秒）；忽略已过期或会话级 Cookie。
+fn session_expiry_ms(items: &[cookies::Cookie]) -> Option<i64> {
+    let now = sdk::now();
+    items
+        .iter()
+        .filter(|cookie| {
+            (cookie.name == "sessionid" || cookie.name == "sessionid_ss")
+                && cookie.expires_utc > 0
+        })
+        .map(|cookie| cookie.expires_utc / 1000 - 11_644_473_600_000)
+        .filter(|ms| *ms > now)
+        .min()
+}
+
+fn query_with_cookies(session_cookies: &[cookies::Cookie], uid: &str) -> Result<Value> {
+    let cookie_header = cookies::cookie_header(session_cookies);
     let body = json!({"product_line": "membership"});
 
     let summary = match post_json(SUMMARY_PATH, &cookie_header, &body) {
@@ -505,7 +594,7 @@ pub fn query(params: &Value) -> Result<Value> {
         "left": left_sum,
         "used": used_sum,
         "packs": packs,
-        "uid": session.uid,
+        "uid": uid,
     });
     if windows.is_empty() {
         // 没有可用订阅也没有额度包：返回明确的 0 余额结构，避免被当成网络失败。
