@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "SwitchDock Plugins",
-  "generatedAt": "2027-01-01T19:43:35Z",
+  "generatedAt": "2027-01-01T19:52:54Z",
   "plugins": [
     {
       "id": "switchdock-plugin-workbuddy",
@@ -11,6 +11,7 @@
       "protocol": 1,
       "license": "MIT",
       "folder": "workbuddy",
+      "icon": "workbuddy/icons/icon.png",
       "providers": [
         {
           "id": "workbuddy",
@@ -48,6 +49,7 @@
       "protocol": 1,
       "license": "MIT",
       "folder": "workbuddy-intl",
+      "icon": "workbuddy-intl/icons/icon.png",
       "providers": [
         {
           "id": "workbuddy-intl",
@@ -84,6 +86,7 @@
       "protocol": 1,
       "license": "MIT",
       "folder": "loomy",
+      "icon": "loomy/icons/icon.png",
       "providers": [
         {
           "id": "loomy",
@@ -127,6 +130,7 @@
       "protocol": 1,
       "license": "MIT",
       "folder": "raccoon",
+      "icon": "raccoon/icons/icon.png",
       "providers": [
         {
           "id": "raccoon",
@@ -164,6 +168,7 @@
       "protocol": 1,
       "license": "MIT",
       "folder": "dumate",
+      "icon": "dumate/icons/icon.png",
       "providers": [
         {
           "id": "dumate",
@@ -202,6 +207,7 @@
       "protocol": 1,
       "license": "MIT",
       "folder": "opencode",
+      "icon": "opencode/icons/icon.png",
       "providers": [
         {
           "id": "opencode",
@@ -235,6 +241,7 @@
       "protocol": 1,
       "license": "MIT",
       "folder": "doubaowork",
+      "icon": "doubaowork/icons/icon.png",
       "providers": [
         {
           "id": "doubaowork",

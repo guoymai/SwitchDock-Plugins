@@ -80,6 +80,7 @@ python3 scripts/build.py --check          # 只校验清单（pack.json / wasm.j
       "protocol": 1,
       "license": "MIT",
       "folder": "raccoon",
+      "icon": "raccoon/icons/icon.png",
       "providers": [{ "id": "raccoon", "label": "小浣熊", "order": 25, "default_enabled": true }],
       "zip": "raccoon/dist/switchdock-plugin-raccoon-0.2.2.zip",
       "sha256": "669a150abcce…",
@@ -91,6 +92,7 @@ python3 scripts/build.py --check          # 只校验清单（pack.json / wasm.j
 ```
 
 - `zip` 是相对仓库根目录的路径；基座只接受落在仓库目录内部的 zip。
+- `icon` 是仓库内图标相对路径（`<folder>/icons/icon.png`），基座用它给未安装插件也显示仓库图标：本地仓库直接读取文件，GitHub 仓库按需通过 Contents API 拉取并缓存；旧索引缺少该字段时基座按 `folder/icons/icon.png` 兜底。
 - `sha256` 由 `build.py` 计算，基座安装前会校验，不匹配就拒绝安装。
 - `protocol` 是插件与基座之间的协议版本，目前只支持 `1`；不一致的条目在基座里显示「不兼容」并且不会安装。
 - 基座即使找不到 `index.json`，也会退化扫描一级子文件夹（`pack.json` + `dist/<id>-<version>.zip`）来识别插件。

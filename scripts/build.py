@@ -201,6 +201,7 @@ def write_index():
             "protocol": pack["protocol"],
             "license": pack.get("license", ""),
             "folder": folder,
+            "icon": f"{folder}/icons/icon.png",
             "providers": pack["providers"],
             "zip": f"{folder}/dist/{zip_name}",
             "sha256": sha256_file(zip_path),
